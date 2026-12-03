@@ -1,0 +1,40 @@
+# Retalivo implementation status
+
+Source of truth: Retalivo_PRD_V1.1.docx. This is the first local implementation, not a paid-launch release.
+
+## Implemented
+
+- Responsive public marketing site, features, setup, proposed pricing, FAQ, contact/pilot route and separate legal routes.
+- Supplied logo artwork preserved. Navy #0B1220, paper #F6F8FC, cyan #20D8E8 and indigo #615BFF semantic CSS tokens. System fonts avoid remote font dependencies.
+- Explicit local demo: product creation/search, integer-paisa checkout, stock deductions, receipts, full returns with restored stock, cash expenses, manual team toggles, operational totals, CSV export and reset confirmation.
+- Supabase sign-in adapter and server-validated lead endpoint. Unconfigured services fail visibly; no false success messages.
+- Initial PostgreSQL tenant model with composite tenant foreign keys, unique idempotency keys and RLS. Default deny operational writes. Owner-only reads prevent exposing cost fields to other roles.
+- Metadata, robots and configurable sitemap. Demo and sign-in are excluded from indexing. No invented testimonials or customer metrics.
+
+## Production gates still open
+
+B: Configure a Supabase project, apply/review migrations, verified signup, reset password, onboarding, server session authorization, organization provisioning, scoped role/branch policies, suspension/entitlement checks, rate limiting and tenant isolation integration tests.
+
+C: Employee records, hashed PIN/kiosk authentication, server attendance events, shifts/overnight rules, corrections, leave and filtered attendance reports.
+
+D: Transactional checkout RPC with sorted product locks, branch ledger balances, concurrency tests, weighted-average costing, receiving, transfer dispatch/receipt, partial returns, credit customers, reversals and cash reconciliation. The browser demo is not this backend and must never be used as a real ledger.
+
+E: Founder console, manual payment deduplication, subscription lifecycle, MFA, support-access audit, scoped exports/storage, monitoring, encrypted backups with tested restore, incident procedure and legal/retention review.
+
+Commercial decisions remain open: final pricing, trial length, payment/contact channels, tax fields and invoice/returns policies. Do not advertise live capabilities until these gates pass.
+
+## Running locally
+
+`npm install`, then `npm run dev`. Open http://localhost:3000. `npm run build`, `npm run typecheck`, `npm test` verify the initial build.
+
+Copy `.env.example` to `.env.local` only when connecting a reviewed Supabase environment. Keep the service-role credential server-only. No secrets are committed. Lead registration returns 503 until configured. Public business contact and legally reviewed policies must be supplied before live collection.
+
+## Verification completed
+
+- Production build and strict TypeScript check passed.
+- Four domain tests passed: checkout totals/stock snapshots, oversell rejection, invalid/duplicate requests and CSV escaping/formula protection.
+- Browser checked homepage at desktop and 360px; no homepage horizontal overflow at 360px.
+- Browser completed a sale, observed stock reduce from 42 to 41, verified receipt and dashboard totals, then confirmed a full return.
+- PostgreSQL migration has not been applied or integration-tested. Production auth and lead persistence have not been verified against a configured Supabase project.
+
+References checked during implementation: [Next.js metadata](https://nextjs.org/docs/app/getting-started/metadata-and-og-images), [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [server credential handling](https://supabase.com/docs/guides/database/secure-data).

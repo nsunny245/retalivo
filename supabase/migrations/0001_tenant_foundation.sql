@@ -1,0 +1,29 @@
+begin;
+-- Initial foundation. Apply to a fresh Supabase project; production onboarding is not enabled.
+create extension if not exists pgcrypto;
+create table public.organizations(id uuid primary key default gen_random_uuid(),name text not null,currency text not null default 'PKR' check(currency='PKR'),timezone text not null default 'Asia/Karachi',created_at timestamptz not null default now());
+create table public.memberships(organization_id uuid not null references public.organizations(id),user_id uuid not null references auth.users(id),role text not null check(role in ('owner','manager','cashier','employee')),primary key(organization_id,user_id));
+create table public.branches(id uuid primary key default gen_random_uuid(),organization_id uuid not null references public.organizations(id),name text not null,archived_at timestamptz,unique(organization_id,id));
+create table public.branch_grants(organization_id uuid not null,user_id uuid not null,branch_id uuid not null,primary key(organization_id,user_id,branch_id),foreign key(organization_id,user_id) references public.memberships(organization_id,user_id),foreign key(organization_id,branch_id) references public.branches(organization_id,id));
+create table public.subscriptions(organization_id uuid primary key references public.organizations(id),state text not null check(state in ('trial','active','grace','expired','suspended')),expires_at timestamptz not null,branch_limit int not null check(branch_limit>0),staff_limit int not null check(staff_limit>0));
+create table public.products(id uuid primary key default gen_random_uuid(),organization_id uuid not null references public.organizations(id),name text not null,sku text not null,price_paisa bigint not null check(price_paisa>0),cost_paisa bigint not null check(cost_paisa>=0),active boolean not null default true,unique(organization_id,sku),unique(organization_id,id));
+-- This foundation permits owner reads only. Split cost into protected storage before
+-- adding any non-owner catalog policies.
+create table public.stock_movements(id uuid primary key default gen_random_uuid(),organization_id uuid not null,branch_id uuid not null,product_id uuid not null,quantity int not null check(quantity<>0),kind text not null check(kind in ('opening','receipt','sale','return','adjustment','transfer')),reference uuid not null,reason text,created_at timestamptz not null default now(),foreign key(organization_id,branch_id) references public.branches(organization_id,id),foreign key(organization_id,product_id) references public.products(organization_id,id),unique(organization_id,reference,product_id,kind));
+create table public.sales(id uuid primary key default gen_random_uuid(),organization_id uuid not null,branch_id uuid not null,idempotency_key uuid not null,total_paisa bigint not null check(total_paisa>=0),method text not null check(method in ('cash','card','bank_transfer')),created_by uuid not null references auth.users(id),created_at timestamptz not null default now(),foreign key(organization_id,branch_id) references public.branches(organization_id,id),unique(organization_id,id),unique(organization_id,idempotency_key));
+create table public.sale_lines(id uuid primary key default gen_random_uuid(),organization_id uuid not null,sale_id uuid not null,product_id uuid not null,quantity int not null check(quantity>0),price_paisa bigint not null check(price_paisa>=0),cost_paisa bigint not null check(cost_paisa>=0),foreign key(organization_id,sale_id) references public.sales(organization_id,id),foreign key(organization_id,product_id) references public.products(organization_id,id));
+create table public.audit_events(id uuid primary key default gen_random_uuid(),organization_id uuid not null references public.organizations(id),actor_id uuid references auth.users(id),action text not null,record_id uuid,reason text,created_at timestamptz not null default now());
+create table public.leads(id uuid primary key default gen_random_uuid(),name text not null,organization text not null,email text not null,branches text not null,consent text not null check(consent='yes'),source text not null,consented_at timestamptz not null,created_at timestamptz not null default now());
+create function public.is_owner(org uuid) returns boolean language sql stable security definer set search_path='' as $$select exists(select 1 from public.memberships where organization_id=org and user_id=auth.uid() and role='owner')$$;
+revoke all on function public.is_owner(uuid) from public;
+grant execute on function public.is_owner(uuid) to authenticated;
+-- Default deny all client writes. Only owner-scoped reads are opened in this foundation.
+-- Operational writes require reviewed transactional RPCs with subscription/branch checks.
+do $$declare t text;begin foreach t in array array['organizations','memberships','branches','branch_grants','subscriptions','products','stock_movements','sales','sale_lines','audit_events','leads'] loop execute format('alter table public.%I enable row level security',t);execute format('revoke all on public.%I from anon, authenticated',t);end loop;end$$;
+grant select on public.organizations,public.memberships,public.branches,public.branch_grants,public.subscriptions,public.products,public.stock_movements,public.sales,public.sale_lines,public.audit_events to authenticated;
+create policy owner_read on public.organizations for select to authenticated using(public.is_owner(id));
+do $$declare t text;begin foreach t in array array['memberships','branches','branch_grants','subscriptions','products','stock_movements','sales','sale_lines','audit_events'] loop execute format('create policy owner_read on public.%I for select to authenticated using(public.is_owner(organization_id))',t);end loop;end$$;
+-- Leads are only inserted by the server using its private service-role credential.
+
+grant insert on public.leads to service_role;
+commit;
