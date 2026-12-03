@@ -1,0 +1,1 @@
+export default function Loading(){return <main id="main" className="loading-state" role="status"><span className="loading-dot"/><h1>Opening your workspace…</h1><p>Checking your account and organization access.</p></main>}

@@ -1,0 +1,1 @@
+export default function NotFound(){return <main id="main" className="loading-state"><h1>Organization unavailable.</h1><p>This organization is unavailable or your account does not have access.</p><a className="button" href="/app">Return to your workspace</a></main>}
