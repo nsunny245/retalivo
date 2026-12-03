@@ -7,13 +7,13 @@ Source of truth: Retalivo_PRD_V1.1.docx. This is the first local implementation,
 - Responsive public marketing site, features, setup, proposed pricing, FAQ, contact/pilot route and separate legal routes.
 - Supplied logo artwork preserved. Navy #0B1220, paper #F6F8FC, cyan #20D8E8 and indigo #615BFF semantic CSS tokens. System fonts avoid remote font dependencies.
 - Explicit local demo: product creation/search, integer-paisa checkout, stock deductions, receipts, full returns with restored stock, cash expenses, manual team toggles, operational totals, CSV export and reset confirmation.
-- Supabase sign-in adapter and server-validated lead endpoint. Unconfigured services fail visibly; no false success messages.
+- Supabase SSR signup/sign-in, verification/resend and password recovery, cookie refresh, server-verified tenant workspace, organization onboarding and protected branch management. Server-validated pilot lead endpoint remains separate.
 - Initial PostgreSQL tenant model with composite tenant foreign keys, unique idempotency keys and RLS. Default deny operational writes. Owner-only reads prevent exposing cost fields to other roles.
 - Metadata, robots and configurable sitemap. Demo and sign-in are excluded from indexing. No invented testimonials or customer metrics.
 
 ## Production gates still open
 
-B: Complete application environment configuration, verified signup, reset password, onboarding, server session authorization, organization provisioning, scoped role/branch policies, suspension/entitlement checks, rate limiting and tenant isolation integration tests.
+B: Owner signup/recovery implementation, tenant onboarding, branch permissions, suspension/entitlement checks and rollback-only database isolation regression checks are delivered. Remaining: real verification/recovery email round trip, authenticated UI acceptance, staff invitations, broader role permissions, concurrency/load checks and deployment-domain/email-provider configuration.
 
 C: Employee records, hashed PIN/kiosk authentication, server attendance events, shifts/overnight rules, corrections, leave and filtered attendance reports.
 
@@ -41,4 +41,13 @@ References checked during implementation: [Next.js metadata](https://nextjs.org/
 
 ## Supabase deployment state on 2026-12-04
 
-Application schema 0001 was applied successfully. Following explicit approval, migration history was initialized and version 0001 / tenant_foundation was verified. GitHub integration is enabled for nsunny245/retalivo, working directory ., production branch main, with Deploy to production on. Settings persisted after reload. Preview branching is off (paid feature). Future pending migration files on main are eligible for automatic deployment. No new migration has been used to test an automatic deployment yet. Application environment credentials and production workflows remain separate unfinished work.
+Application schema 0001 was applied successfully. Following explicit approval, migration history was initialized and version 0001 / tenant_foundation was verified. GitHub integration is enabled for nsunny245/retalivo, working directory ., production branch main, with Deploy to production on. Settings persisted after reload. Preview branching is off (paid feature). Migration 0002_owner_onboarding deployed automatically after commit 987b65d; remote history shows 0001 and 0002. Application public Supabase connection is configured locally in ignored .env.local; no privileged tenant client is used. Operational retail/workforce workflows remain unfinished.
+
+## Owner access milestone verification
+
+- Production build/type checking and all seven unit tests passed.
+- `npm run test:access` passed against the local server: unauthenticated API requests return 401; foreign-origin mutations return 403; protected organization pages redirect to sign-in.
+- Browser inspected desktop/360px signup and recovery, and observed the signed-out guard.
+- `supabase/tests/owner_onboarding.sql` passed on the connected project: verified-email requirement, bootstrap retries, cross-tenant RLS and RPC denial, direct-write denial, manager branch/cost/billing restrictions, plan branch limit, subscription expiry, suspension, archive/history behavior and membership revocation. All fixtures rolled back; zero test users remained.
+- Supabase Confirm email and Email provider were verified enabled. Exact local verification/recovery callbacks were saved.
+- Real email/password journeys still require the owner to use their own inbox and choose their password. The full Gate B and paid launch are not signed off. See docs/GATE_B.md.

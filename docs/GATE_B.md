@@ -37,3 +37,7 @@ Run `npm test`, `npm run typecheck`, and `npm run build`. Database regression sc
 A real verification-email and recovery round trip requires an inbox and a user-chosen password. Browser automation does not set credentials for the user. Until that round trip and security/concurrency checks pass, Gate B is not a production-launch sign-off.
 
 References: [Supabase SSR clients](https://supabase.com/docs/guides/auth/server-side/creating-a-client), [Next.js Proxy](https://nextjs.org/docs/app/api-reference/file-conventions/proxy), [Supabase GitHub integration](https://supabase.com/docs/guides/deployment/branching/github-integration).
+
+## Verified deployment
+
+Migration 0002 was applied automatically through the native GitHub integration and appears alongside 0001 in the project migration list. The rollback-only SQL regression script returned PASS; a follow-up query confirmed zero fixture users remained. Desktop and 360px signup and recovery were inspected. `npm run test:access` passed its signed-out/cross-origin checks. Email confirmation is enabled, and both local callback URLs are saved. Email delivery and authenticated owner UI remain unverified until a real inbox/password round trip is performed.

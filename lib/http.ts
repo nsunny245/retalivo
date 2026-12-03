@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { sameOrigin } from './access';
 import { verifiedSession } from './supabase/server';
 export async function authenticatedRequest(request: Request) {
-  if (!sameOrigin(request.headers.get('origin'), request.url)) return { error: NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 }), client: null, user: null };
+  if (!sameOrigin(request.headers.get('origin'), process.env.NEXT_PUBLIC_SITE_URL || request.url)) return { error: NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 }), client: null, user: null };
   const { client, user } = await verifiedSession();
   if (!client) return { error: NextResponse.json({ error: 'Account access is not configured.' }, { status: 503 }), client: null, user: null };
   if (!user) return { error: NextResponse.json({ error: 'Sign in with a verified account.' }, { status: 401 }), client: null, user: null };
