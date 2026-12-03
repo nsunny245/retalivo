@@ -35,6 +35,10 @@ Copy `.env.example` to `.env.local` only when connecting a reviewed Supabase env
 - Four domain tests passed: checkout totals/stock snapshots, oversell rejection, invalid/duplicate requests and CSV escaping/formula protection.
 - Browser checked homepage at desktop and 360px; no homepage horizontal overflow at 360px.
 - Browser completed a sale, observed stock reduce from 42 to 41, verified receipt and dashboard totals, then confirmed a full return.
-- PostgreSQL migration has not been applied or integration-tested. Production auth and lead persistence have not been verified against a configured Supabase project.
+- PostgreSQL migration was applied on 2026-12-04 to project yumaalbhhzsvzxhzmixl via the authenticated Supabase SQL Editor. All 11 tables were verified with RLS enabled; anonymous SELECT and authenticated INSERT privileges are denied on each. End-to-end tenant isolation, production auth and lead persistence still require integration testing.
 
 References checked during implementation: [Next.js metadata](https://nextjs.org/docs/app/getting-started/metadata-and-og-images), [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [server credential handling](https://supabase.com/docs/guides/database/secure-data).
+
+## Supabase deployment state on 2026-12-04
+
+Application schema 0001 was applied successfully. Migration-history registration was blocked by automatic approval review and remains pending explicit approval. GitHub integration was inspected and nsunny245/retalivo is available, but Enable integration was not submitted; automatic production deployment remains unconfigured. Do not replay migration 0001 against this project. Reconcile its verified application with migration history before enabling repository deployments.

@@ -134,6 +134,6 @@ Repair updates history only; it does not apply or undo schema changes. Do not us
 
 ## Remaining production work
 
-Read `docs/IMPLEMENTATION.md` for the full list: verified onboarding, server sessions, branch permissions, transactional stock/checkout, subscription enforcement, workforce events, returns/credit, founder console, rate limiting, backups and recovery, and legal review. The current SQL has not been run against your project by the coding agent.
+Read `docs/IMPLEMENTATION.md` for the full list: verified onboarding, server sessions, branch permissions, transactional stock/checkout, subscription enforcement, workforce events, returns/credit, founder console, rate limiting, backups and recovery, and legal review. The SQL was applied to project yumaalbhhzsvzxhzmixl on 2026-12-04. All 11 tables and their RLS/client privilege restrictions were verified. Migration-history registration and GitHub integration remain pending approval; do not reapply the initial migration to that project.
 
 Official references: [database migrations](https://supabase.com/docs/guides/deployment/database-migrations), [local migrations](https://supabase.com/docs/guides/local-development/database-migrations), [API keys](https://supabase.com/docs/guides/getting-started/api-keys), [row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security).
