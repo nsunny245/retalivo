@@ -13,7 +13,7 @@ Source of truth: Retalivo_PRD_V1.1.docx. This is the first local implementation,
 
 ## Production gates still open
 
-B: Configure a Supabase project, apply/review migrations, verified signup, reset password, onboarding, server session authorization, organization provisioning, scoped role/branch policies, suspension/entitlement checks, rate limiting and tenant isolation integration tests.
+B: Complete application environment configuration, verified signup, reset password, onboarding, server session authorization, organization provisioning, scoped role/branch policies, suspension/entitlement checks, rate limiting and tenant isolation integration tests.
 
 C: Employee records, hashed PIN/kiosk authentication, server attendance events, shifts/overnight rules, corrections, leave and filtered attendance reports.
 
@@ -41,4 +41,4 @@ References checked during implementation: [Next.js metadata](https://nextjs.org/
 
 ## Supabase deployment state on 2026-12-04
 
-Application schema 0001 was applied successfully. Migration-history registration was blocked by automatic approval review and remains pending explicit approval. GitHub integration was inspected and nsunny245/retalivo is available, but Enable integration was not submitted; automatic production deployment remains unconfigured. Do not replay migration 0001 against this project. Reconcile its verified application with migration history before enabling repository deployments.
+Application schema 0001 was applied successfully. Following explicit approval, migration history was initialized and version 0001 / tenant_foundation was verified. GitHub integration is enabled for nsunny245/retalivo, working directory ., production branch main, with Deploy to production on. Settings persisted after reload. Preview branching is off (paid feature). Future pending migration files on main are eligible for automatic deployment. No new migration has been used to test an automatic deployment yet. Application environment credentials and production workflows remain separate unfinished work.

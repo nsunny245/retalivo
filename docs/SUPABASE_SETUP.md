@@ -2,6 +2,10 @@
 
 This repository contains an initial database foundation. Applying it creates the schema and owner-only read policies; it does not turn the browser demo into a production retail system. The demo at `/workspace` continues to use local browser storage.
 
+## Current connected project
+
+Project `yumaalbhhzsvzxhzmixl` is already migrated. Version `0001 / tenant_foundation` is recorded in Supabase migration history. GitHub integration is enabled for `nsunny245/retalivo`, working directory `.`, production branch `main`, with automatic production migrations on. Do not rerun the initial migration manually. The setup steps below apply to a new separate environment.
+
 ## 1. Create a fresh project
 
 1. Open https://supabase.com/dashboard and create a project for Retalivo. Use a separate development project first.
@@ -107,7 +111,7 @@ npx supabase db push --dry-run
 npx supabase db push
 ```
 
-Deploy reviewed changes to production separately, after checking backups and impact. Do not edit an already-applied migration; add a new one. Do not use `db reset --linked` on a database containing real records. A GitHub push alone does not apply database migrations; this repository has no automatic database deployment workflow.
+Deploy reviewed changes to production separately, after checking backups and impact. Do not edit an already-applied migration; add a new one. Do not use `db reset --linked` on a database containing real records. For the connected Retalivo production project, Supabase’s native GitHub integration applies pending migration files when pushed or merged into main; no separate GitHub Actions workflow is required. Use reviewed changes and check deployment status in Supabase after each release. The manual CLI commands above are for a separately linked development environment or an intentional fallback.
 
 ## Dashboard-only alternative
 
@@ -134,6 +138,6 @@ Repair updates history only; it does not apply or undo schema changes. Do not us
 
 ## Remaining production work
 
-Read `docs/IMPLEMENTATION.md` for the full list: verified onboarding, server sessions, branch permissions, transactional stock/checkout, subscription enforcement, workforce events, returns/credit, founder console, rate limiting, backups and recovery, and legal review. The SQL was applied to project yumaalbhhzsvzxhzmixl on 2026-12-04. All 11 tables and their RLS/client privilege restrictions were verified. Migration-history registration and GitHub integration remain pending approval; do not reapply the initial migration to that project.
+Read `docs/IMPLEMENTATION.md` for the full list: verified onboarding, server sessions, branch permissions, transactional stock/checkout, subscription enforcement, workforce events, returns/credit, founder console, rate limiting, backups and recovery, and legal review. The SQL was applied to project yumaalbhhzsvzxhzmixl on 2026-12-04. All 11 tables and their RLS/client privilege restrictions were verified. Migration 0001 is recorded in history, and GitHub automatic production migrations are enabled on main; do not reapply the initial migration to that project.
 
 Official references: [database migrations](https://supabase.com/docs/guides/deployment/database-migrations), [local migrations](https://supabase.com/docs/guides/local-development/database-migrations), [API keys](https://supabase.com/docs/guides/getting-started/api-keys), [row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security).
