@@ -15,9 +15,9 @@ Use Vercel to host the Next.js application and Supabase for PostgreSQL/Auth. Thi
 | --- | --- |
 | NEXT_PUBLIC_SITE_URL | The exact HTTPS public project domain, with no trailing slash. Auth callbacks and same-origin API checks depend on it. |
 | NEXT_PUBLIC_SUPABASE_URL | Supabase project API URL. |
-| NEXT_PUBLIC_SUPABASE_ANON_KEY | Public publishable key (the variable retains its earlier name). |
+| NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Public publishable key from the integration. NEXT_PUBLIC_SUPABASE_ANON_KEY remains supported as a fallback. |
 | NEXT_PUBLIC_ALLOW_INDEXING | `false` for public testing; set `true` only when ready for indexing. |
-| SUPABASE_SERVICE_ROLE_KEY | Optional server-only secret for the pilot-interest endpoint. Owner signup and tenant operations use user-scoped sessions and do not require this key. Without it, pilot-interest submissions explicitly report that they were not saved. |
+| SUPABASE_SECRET_KEY | Optional server-only secret (SUPABASE_SERVICE_ROLE_KEY remains supported as a fallback) for the pilot-interest endpoint. Owner signup and tenant operations use user-scoped sessions and do not require this key. Without it, pilot-interest submissions explicitly report that they were not saved. |
 
 Set the public variables for Production. Rebuild after changes because NEXT_PUBLIC values are embedded during build. A preview on another domain needs its own matching site URL and Supabase callback allowlist; do not assume the production URL works for every preview.
 
