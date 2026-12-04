@@ -13,7 +13,7 @@ Source of truth: Retalivo_PRD_V1.1.docx. This is the first local implementation,
 
 ## Production gates still open
 
-B: Owner signup/recovery implementation, tenant onboarding, branch permissions, suspension/entitlement checks and rollback-only database isolation regression checks are delivered. Remaining: real verification/recovery email round trip, authenticated UI acceptance, staff invitations, broader role permissions, concurrency/load checks and deployment-domain/email-provider configuration.
+B: Owner signup/recovery implementation, tenant onboarding, branch permissions, suspension/entitlement checks and rollback-only database isolation regression checks are delivered. Remaining: real verification/recovery email round trip, authenticated UI acceptance, invitation email delivery, broader role permissions, concurrency/load checks and deployment-domain/email-provider configuration.
 
 C: Employee records, hashed PIN/kiosk authentication, server attendance events, shifts/overnight rules, corrections, leave and filtered attendance reports.
 
@@ -55,3 +55,7 @@ Application schema 0001 was applied successfully. Following explicit approval, m
 ## Public test deployment
 
 Retalivo is live at https://retalivo.vercel.app on Vercel. Source commit 6684a8f was observed Ready; main pushes trigger builds. The official Supabase integration is connected only to Retalivo and provides server-side credentials through Vercel environment variables. Supabase Site URL and verification/recovery callbacks use the public domain. The public API access-guard checks passed and a labeled synthetic pilot-interest form submission succeeded. Homepage assets, desktop/mobile rendering and noindex metadata were verified. No new database migrations were needed; versions 0001 and 0002 are both applied. The real inbox/password verification and recovery acceptance test remains open.
+
+## Staff invitation milestone
+
+Owner-managed, email-bound staff invitations, assigned-branch grants, seven-day expiry, revocation, staff-slot limits and audited acceptance are implemented in migration 0003. Invitations are shared manually; automatic invitation mail and full employee lifecycle remain open. See docs/STAFF_INVITATIONS.md and docs/SMTP_WITHOUT_DNS.md.

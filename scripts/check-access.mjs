@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 const base=process.env.TEST_BASE_URL||'http://localhost:3000';
-for(const path of ['/api/onboarding','/api/branches']){
+for(const path of ['/api/onboarding','/api/branches','/api/invitations']){
   const denied=await fetch(base+path,{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:'{}'});
   assert.equal(denied.status,401,path+' requires authentication');
   const foreign=await fetch(base+path,{method:'POST',headers:{Origin:'https://untrusted.example','Content-Type':'application/json'},body:'{}'});
