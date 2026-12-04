@@ -7,3 +7,7 @@ node_modules
 .DS_Store
 supabase/.temp/
 supabase/.branches/
+
+.vercel/
+# Private local verification captures must not be published to GitHub.
+docs/supabase-integration-verified.png
