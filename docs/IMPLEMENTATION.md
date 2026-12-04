@@ -51,3 +51,7 @@ Application schema 0001 was applied successfully. Following explicit approval, m
 - `supabase/tests/owner_onboarding.sql` passed on the connected project: verified-email requirement, bootstrap retries, cross-tenant RLS and RPC denial, direct-write denial, manager branch/cost/billing restrictions, plan branch limit, subscription expiry, suspension, archive/history behavior and membership revocation. All fixtures rolled back; zero test users remained.
 - Supabase Confirm email and Email provider were verified enabled. Exact local verification/recovery callbacks were saved.
 - Real email/password journeys still require the owner to use their own inbox and choose their password. The full Gate B and paid launch are not signed off. See docs/GATE_B.md.
+
+## Public test deployment
+
+Retalivo is live at https://retalivo.vercel.app on Vercel. Source commit 6684a8f was observed Ready; main pushes trigger builds. The official Supabase integration is connected only to Retalivo and provides server-side credentials through Vercel environment variables. Supabase Site URL and verification/recovery callbacks use the public domain. The public API access-guard checks passed and a labeled synthetic pilot-interest form submission succeeded. Homepage assets, desktop/mobile rendering and noindex metadata were verified. No new database migrations were needed; versions 0001 and 0002 are both applied. The real inbox/password verification and recovery acceptance test remains open.

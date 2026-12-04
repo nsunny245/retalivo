@@ -11,3 +11,5 @@ For database setup and future migrations, follow [the Supabase guide](docs/SUPAB
 Owner account setup is available at `/sign-up`, with protected organization access at `/app`. See [Gate B details](docs/GATE_B.md) for behavior and verification limits. Run `npm run test:access` against a running local server to check API guards.
 
 For public testing, use the [Vercel deployment guide](docs/VERCEL_DEPLOYMENT.md). Search indexing is off by default; opt in with `NEXT_PUBLIC_ALLOW_INDEXING=true` only when ready for launch.
+
+Public test site: https://retalivo.vercel.app. This is a supervised testing release; production retail/workforce operations remain in development.

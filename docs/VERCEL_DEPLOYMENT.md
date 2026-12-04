@@ -2,6 +2,14 @@
 
 Use Vercel to host the Next.js application and Supabase for PostgreSQL/Auth. This application does not need a Docker container. Vercel detects Next.js when importing the GitHub repository.
 
+## Current public test deployment
+
+Live URL: https://retalivo.vercel.app
+
+The GitHub repository is connected to Vercel on main. Commit 6684a8f was observed Ready in the Vercel deployment list. The official Supabase integration is installed with access restricted to the Retalivo Vercel project and maps the existing Retalivo database to it. Server secrets remain managed in Vercel; they were not copied into source or chat. Public Site URL and both exact HTTPS authentication callback URLs are saved in Supabase; local callbacks remain allowed.
+
+Verified on the public deployment: homepage, sign-in/signup screens, 360px layout, no broken logo assets, no warning/error console entries in the inspected homepage, canonical URL on the public domain, noindex metadata, API access guards and a successful synthetic pilot-interest submission. The synthetic lead is labeled Deployment verification and uses an example.invalid email; it is retained as a test record and is not a real customer inquiry. Real signup verification and recovery email delivery still need an inbox test and may require custom SMTP before wider external testing.
+
 ## Import the repository
 
 1. Sign in to Vercel with the approved account.
