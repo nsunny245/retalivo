@@ -15,7 +15,7 @@ Source of truth: Retalivo_PRD_V1.1.docx. This is the first local implementation,
 
 B: Owner signup/recovery implementation, tenant onboarding, branch permissions, suspension/entitlement checks and rollback-only database isolation regression checks are delivered. Remaining: real verification/recovery email round trip, authenticated UI acceptance, invitation email delivery, broader role permissions, concurrency/load checks and deployment-domain/email-provider configuration.
 
-C: Employee records and ATT-01 attendance capture are implemented, including hashed PINs, branch kiosks, manager entries, server timestamps and inactive-employee check-in denial. Remaining: shifts/overnight rules, corrections, leave and filtered attendance reports.
+C: Employee records and ATT-01 attendance capture are implemented, including hashed PINs, branch kiosks, manager entries, server timestamps and inactive-employee check-in denial. ATT-02 adds fixed shifts, rest days, breaks, overnight attribution, cutoff flags and daily review. Remaining: corrections, leave and filtered monthly/export reports.
 
 D: Transactional checkout RPC with sorted product locks, branch ledger balances, concurrency tests, weighted-average costing, receiving, transfer dispatch/receipt, partial returns, credit customers, reversals and cash reconciliation. The browser demo is not this backend and must never be used as a real ledger.
 
@@ -66,4 +66,8 @@ HR-01 profile create/edit/search/filter/deactivate, separate owner-only optional
 
 ## Attendance capture milestone
 
-ATT-01 implements owner PIN setup/disable, expiring branch kiosks, persistent device/employee attempt limits, supervised owner/manager entries, append-only raw events and serialized check-in/out sessions. Migration 0005 and its rollback-only database regression passed before deployment. ATT-02 shift rules are next. SMTP remains deferred by user request. See docs/ATTENDANCE_CAPTURE.md.
+ATT-01 implements owner PIN setup/disable, expiring branch kiosks, persistent device/employee attempt limits, supervised owner/manager entries, append-only raw events and serialized check-in/out sessions. Migration 0005 and its rollback-only database regression passed before deployment. ATT-02 shift rules are now implemented. SMTP remains deferred by user request. See docs/ATTENDANCE_CAPTURE.md.
+
+## Shift rules milestone
+
+ATT-02 adds immutable shift rules, effective-dated employee scheduling, retained session snapshots and daily shift review. Overnight dates, grace periods, paid/unpaid break overlap, absence cutoffs and unresolved missing checkouts are calculated on the server. Migration 0006 and rollback-only acceptance tests cover branch permissions and lifecycle rules. New assignments start tomorrow or later; historical attendance is not rewritten. ATT-03 corrections and leave are next. See docs/SHIFT_RULES.md.

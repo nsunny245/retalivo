@@ -29,6 +29,6 @@ Ordinary owner/manager attendance reads remain available during subscription sus
 - Desktop/360px fixture UI review covers forms, device revoke/end confirmation, unauthorized kiosk state, mobile overflow and console errors. Temporary preview routes are removed before deployment. No real PIN was created in this review.
 - Simultaneous multi-connection load and a real signed-in operator/device cookie journey remain pilot acceptance checks; the database serializes writes and enforces one open session independently of the UI.
 
-ATT-02 shifts, overtime/late/absence calculations, ATT-03 correction/leave approval and ATT-04 monthly/export reporting are intentionally separate PRD tasks. This release shows open sessions and the latest 100 raw branch events; it does not infer shift hours, mark absences or run payroll.
+ATT-02 now adds scheduled shift dates and a separate daily review of late arrivals, break-adjusted recorded time, overtime and post-cutoff absence/missing-checkout flags. ATT-03 correction/leave approval and ATT-04 monthly/export reporting remain upcoming. Open sessions still have unresolved hours; payroll is not calculated. See SHIFT_RULES.md.
 
 References: [PostgreSQL row locking](https://www.postgresql.org/docs/current/explicit-locking.html), [pgcrypto password hashing](https://www.postgresql.org/docs/current/pgcrypto.html).
