@@ -6,7 +6,7 @@ All reads and changes use the authenticated tenant client. Both employee and sal
 
 Employee profiles do not create or change login accounts, memberships or branch grants. Use Manage team for account invitations. Active employee records and non-owner login memberships each enforce the plan's staff limit independently; linking offline/PIN staff records to login identities and a unified entitlement model remains for workforce integration. There is no salary payroll calculation or payout.
 
-HR-01 record management is delivered. Its attendance acceptance check (inactive staff cannot clock in) remains open until ATT-01 adds server-side attendance capture, hashed PINs, throttling, kiosk authorization and session integrity. No production clock-in endpoint exists in this release. Do not call the complete workforce milestone signed off.
+HR-01 record management is delivered. ATT-01 now adds server-side attendance capture, hashed PINs, throttling, kiosk authorization and session integrity. Inactive staff check-in denial is covered by the attendance database regression. Do not call the complete workforce milestone signed off.
 
 ## Verification
 

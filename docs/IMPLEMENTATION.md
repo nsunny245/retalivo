@@ -15,7 +15,7 @@ Source of truth: Retalivo_PRD_V1.1.docx. This is the first local implementation,
 
 B: Owner signup/recovery implementation, tenant onboarding, branch permissions, suspension/entitlement checks and rollback-only database isolation regression checks are delivered. Remaining: real verification/recovery email round trip, authenticated UI acceptance, invitation email delivery, broader role permissions, concurrency/load checks and deployment-domain/email-provider configuration.
 
-C: Employee record management is implemented; inactive-employee attendance acceptance remains open. Remaining: hashed PIN/kiosk authentication, server attendance events, shifts/overnight rules, corrections, leave and filtered attendance reports.
+C: Employee records and ATT-01 attendance capture are implemented, including hashed PINs, branch kiosks, manager entries, server timestamps and inactive-employee check-in denial. Remaining: shifts/overnight rules, corrections, leave and filtered attendance reports.
 
 D: Transactional checkout RPC with sorted product locks, branch ledger balances, concurrency tests, weighted-average costing, receiving, transfer dispatch/receipt, partial returns, credit customers, reversals and cash reconciliation. The browser demo is not this backend and must never be used as a real ledger.
 
@@ -62,4 +62,8 @@ Owner-managed, email-bound staff invitations, assigned-branch grants, seven-day 
 
 ## Employee record milestone
 
-HR-01 profile create/edit/search/filter/deactivate, separate owner-only optional salary storage, retained records, immutable employee IDs, plan limits, audit and stale-edit protection are implemented in migration 0004. Attendance capture (ATT-01) is next; inactive staff clock-in denial will be integrated and tested there. See docs/EMPLOYEE_RECORDS.md.
+HR-01 profile create/edit/search/filter/deactivate, separate owner-only optional salary storage, retained records, immutable employee IDs, plan limits, audit and stale-edit protection are implemented in migration 0004. ATT-01 now integrates and tests inactive staff clock-in denial. See docs/EMPLOYEE_RECORDS.md.
+
+## Attendance capture milestone
+
+ATT-01 implements owner PIN setup/disable, expiring branch kiosks, persistent device/employee attempt limits, supervised owner/manager entries, append-only raw events and serialized check-in/out sessions. Migration 0005 and its rollback-only database regression passed before deployment. ATT-02 shift rules are next. SMTP remains deferred by user request. See docs/ATTENDANCE_CAPTURE.md.
