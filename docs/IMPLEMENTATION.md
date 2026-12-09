@@ -15,7 +15,7 @@ Source of truth: Retalivo_PRD_V1.1.docx. This is the first local implementation,
 
 B: Owner signup/recovery implementation, tenant onboarding, branch permissions, suspension/entitlement checks and rollback-only database isolation regression checks are delivered. Remaining: real verification/recovery email round trip, authenticated UI acceptance, invitation email delivery, broader role permissions, concurrency/load checks and deployment-domain/email-provider configuration.
 
-C: Employee records, hashed PIN/kiosk authentication, server attendance events, shifts/overnight rules, corrections, leave and filtered attendance reports.
+C: Employee record management is implemented; inactive-employee attendance acceptance remains open. Remaining: hashed PIN/kiosk authentication, server attendance events, shifts/overnight rules, corrections, leave and filtered attendance reports.
 
 D: Transactional checkout RPC with sorted product locks, branch ledger balances, concurrency tests, weighted-average costing, receiving, transfer dispatch/receipt, partial returns, credit customers, reversals and cash reconciliation. The browser demo is not this backend and must never be used as a real ledger.
 
@@ -59,3 +59,7 @@ Retalivo is live at https://retalivo.vercel.app on Vercel. Source commit 6684a8f
 ## Staff invitation milestone
 
 Owner-managed, email-bound staff invitations, assigned-branch grants, seven-day expiry, revocation, staff-slot limits and audited acceptance are implemented in migration 0003. Invitations are shared manually; automatic invitation mail and full employee lifecycle remain open. See docs/STAFF_INVITATIONS.md and docs/SMTP_WITHOUT_DNS.md.
+
+## Employee record milestone
+
+HR-01 profile create/edit/search/filter/deactivate, separate owner-only optional salary storage, retained records, immutable employee IDs, plan limits, audit and stale-edit protection are implemented in migration 0004. Attendance capture (ATT-01) is next; inactive staff clock-in denial will be integrated and tested there. See docs/EMPLOYEE_RECORDS.md.
