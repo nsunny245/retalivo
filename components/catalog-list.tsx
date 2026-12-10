@@ -1,0 +1,4 @@
+import Link from 'next/link';
+import {Package} from 'lucide-react';
+import {catalogMoney,type CatalogCard} from '@/lib/catalog';
+export function CatalogList({org,rows}:{org:string;rows:CatalogCard[]}){return <div className="catalog-grid">{rows.map(p=><Link className="catalog-card" key={p.id} href={`/app/catalog/${p.id}?org=${org}`}><div className="catalog-card-top"><span className="catalog-symbol"><Package size={26}/></span><span className={'badge '+(p.active?'green':'')}>{p.active?'Active':'Inactive'}</span></div><span className="catalog-category">{p.category||'Uncategorized'}</span><h2>{p.name}</h2><p>{p.variantCount} variant(s) · {p.activeVariants} individually active</p><strong>{p.minPrice===null?'Add a price to get started':p.minPrice===p.maxPrice?catalogMoney(p.minPrice):`${catalogMoney(p.minPrice)} – ${catalogMoney(p.maxPrice!)}`}</strong><span className="catalog-open">View variants & branch stock →</span></Link>)}</div>}

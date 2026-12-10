@@ -78,4 +78,8 @@ ATT-03 adds linked employee self-service, explicit branch reviewer grants, reaso
 
 ## Attendance reports milestone
 
-ATT-04 adds daily/monthly attendance reports, branch/employee filters, confirmed hours, scheduled days, late/absence/leave totals, separate overtime, CSV and print styles. Migration 0008 preserves role/branch scope and approved effective records. See docs/ATTENDANCE_REPORTS.md. Next PRD feature: INV-01 catalog. Real signed-in pilot acceptance remains open; SMTP is deferred.
+ATT-04 adds daily/monthly attendance reports, branch/employee filters, confirmed hours, scheduled days, late/absence/leave totals, separate overtime, CSV and print styles. Migration 0008 preserves role/branch scope and approved effective records. See docs/ATTENDANCE_REPORTS.md. INV-01 catalog is now implemented. Real signed-in pilot acceptance remains open; SMTP is deferred.
+
+## Product catalog milestone
+
+INV-01 adds product styles, independent sellable size/color variants, tenant-unique optional SKUs/barcodes, exact PKR prices, protected owner-only costs, retained active/inactive status and branch stock reads. Existing product IDs and stock/sale references survive migration 0009. See docs/PRODUCT_CATALOG.md. Next PRD feature: INV-02 stock ledger posting. SMTP remains deferred; real signed-in pilot acceptance is still open.

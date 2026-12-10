@@ -17,4 +17,4 @@ export async function proxy(request: NextRequest) {
   response.headers.set('Cache-Control', 'private, no-store');
   return response;
 }
-export const config = { matcher: ['/app/:path*', '/api/onboarding', '/api/branches', '/api/account', '/api/invitations', '/api/employees', '/api/attendance', '/api/shifts', '/api/attendance-requests', '/api/attendance-reports', '/update-password'] };
+export const config = { matcher: ['/app/:path*', '/api/onboarding', '/api/branches', '/api/account', '/api/invitations', '/api/employees', '/api/attendance', '/api/shifts', '/api/attendance-requests', '/api/attendance-reports', '/api/catalog', '/update-password'] };

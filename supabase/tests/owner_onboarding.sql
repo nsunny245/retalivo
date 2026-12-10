@@ -51,12 +51,15 @@ end$$;
 reset role;
 insert into public.memberships(organization_id,user_id,role) values((select value from test_ids where key='org_a'),(select value from test_ids where key='manager'),'manager');
 insert into public.branch_grants(organization_id,user_id,branch_id) values((select value from test_ids where key='org_a'),(select value from test_ids where key='manager'),(select value from test_ids where key='second_branch'));
-insert into public.products(organization_id,name,sku,price_paisa,cost_paisa) values((select value from test_ids where key='org_a'),'Protected cost','PRIVATE-TEST',10000,5000);
+insert into test_ids values('protected_style',gen_random_uuid()),('protected_product',gen_random_uuid());
+insert into public.product_styles(id,organization_id,name) values((select value from test_ids where key='protected_style'),(select value from test_ids where key='org_a'),'Protected cost');
+insert into public.products(id,organization_id,style_id,name,sku,price_paisa) values((select value from test_ids where key='protected_product'),(select value from test_ids where key='org_a'),(select value from test_ids where key='protected_style'),'Protected cost','PRIVATE-TEST',10000);
+insert into public.product_costs(organization_id,product_id,cost_paisa) values((select value from test_ids where key='org_a'),(select value from test_ids where key='protected_product'),5000);
 set local role authenticated;
 select set_config('request.jwt.claim.sub',(select value::text from test_ids where key='manager'),true);
 do $$begin
   if (select count(*) from public.branches where organization_id=(select value from test_ids where key='org_a'))<>1 then raise exception 'FAIL: manager branch scope';end if;
-  if exists(select 1 from public.products where organization_id=(select value from test_ids where key='org_a')) then raise exception 'FAIL: manager saw protected costs';end if;
+  if exists(select 1 from public.product_costs where organization_id=(select value from test_ids where key='org_a')) then raise exception 'FAIL: manager saw protected costs';end if;
   if exists(select 1 from public.subscriptions where organization_id=(select value from test_ids where key='org_a')) then raise exception 'FAIL: manager saw billing';end if;
   begin perform public.archive_branch((select value from test_ids where key='org_a'),(select value from test_ids where key='second_branch'),'Manager attack');raise exception 'FAIL: manager archived branch';
   exception when insufficient_privilege then null;end;

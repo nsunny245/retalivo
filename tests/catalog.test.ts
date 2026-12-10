@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {catalogInput,parsePaisa,priceInput} from '../lib/catalog.ts';
+const id='11111111-1111-4111-8111-111111111111';
+const variant={action:'variant',organizationId:id,styleId:id,id,version:0,sku:' shirt-s ',barcode:'001002',size:'S',color:'Blue',pricePaisa:250050,costPaisa:100025,active:true,reason:'Fixture variant'};
+test('catalog validation canonicalizes optional identifiers and rejects pricing precision/privilege spoofing',()=>{const p=catalogInput.parse(variant);assert.equal(p.action==='variant'&&p.sku,'SHIRT-S');assert.ok(catalogInput.safeParse({...variant,sku:'',barcode:'',size:'',color:''}).success);for(const bad of [{pricePaisa:1.5},{costPaisa:-1},{pricePaisa:0},{sku:'has space'},{version:-1},{owner:true},{stock:10}])assert.equal(catalogInput.safeParse({...variant,...bad}).success,false);});
+test('PKR input uses exact paisa and disallows ambiguous or excessive decimals',()=>{assert.equal(parsePaisa('2500.50'),250050);assert.equal(parsePaisa('0.01'),1);assert.equal(parsePaisa('0'),0);assert.equal(parsePaisa('999999999.99'),99999999999);assert.equal(priceInput(250050),'2500.50');for(const bad of ['1.001','1e3','-1','1,000','NaN','','1000000000'])assert.ok(Number.isNaN(parsePaisa(bad)));});
