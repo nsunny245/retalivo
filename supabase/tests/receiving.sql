@@ -1,4 +1,4 @@
--- Synthetic rollback-only INV-01 acceptance fixtures. No passwords or real stock are created.
+-- Synthetic rollback-only INV-03 acceptance fixtures. No passwords or real stock are created.
 begin;
 create temporary table cat_ids(key text primary key,value uuid not null);grant all on cat_ids to authenticated,anon;
 insert into cat_ids values('owner',gen_random_uuid()),('owner_two',gen_random_uuid()),('manager',gen_random_uuid()),('cashier',gen_random_uuid()),('worker',gen_random_uuid()),('style',gen_random_uuid()),('variant_a',gen_random_uuid()),('variant_b',gen_random_uuid()),('blank_style',gen_random_uuid()),('blank_variant',gen_random_uuid());

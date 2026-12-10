@@ -1,4 +1,5 @@
 -- INV-03: immutable receiving, protected costs and atomic branch valuation.
+begin;
 -- Freeze inserts through the valuation cutover so no in-flight movement is missed.
 lock table public.organizations, public.stock_movements in exclusive mode nowait;
 create table public.purchase_receipts(
@@ -169,3 +170,5 @@ end$$;
 revoke all on all functions in schema inventory_private from public,anon,authenticated;
 revoke all on function public.post_purchase_receipt(uuid,uuid,uuid,text,text,jsonb,text),public.receiving_variants(uuid,uuid,text,integer),public.list_purchase_receipts(uuid,uuid,text,integer),public.purchase_receipt_detail(uuid,uuid),public.branch_stock_valuation(uuid,uuid,text,integer) from public,anon;
 grant execute on function public.post_purchase_receipt(uuid,uuid,uuid,text,text,jsonb,text),public.receiving_variants(uuid,uuid,text,integer),public.list_purchase_receipts(uuid,uuid,text,integer),public.purchase_receipt_detail(uuid,uuid),public.branch_stock_valuation(uuid,uuid,text,integer) to authenticated;
+
+commit;
