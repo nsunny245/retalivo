@@ -38,10 +38,9 @@ do $$declare org uuid:=(select value from cat_ids where key='org');style uuid:=(
  begin delete from public.product_styles where id=style;raise exception 'FAIL destructive style delete';exception when insufficient_privilege then null;end;
 end$$;
 reset role;
-insert into public.stock_movements(organization_id,branch_id,product_id,quantity,kind,reference,reason) values
- ((select value from cat_ids where key='org'),(select value from cat_ids where key='branch'),(select value from cat_ids where key='variant_a'),7,'opening',gen_random_uuid(),'Synthetic stock fixture'),
- ((select value from cat_ids where key='org'),(select value from cat_ids where key='branch'),(select value from cat_ids where key='variant_b'),3,'opening',gen_random_uuid(),'Synthetic stock fixture'),
- ((select value from cat_ids where key='org'),(select value from cat_ids where key='branch_two'),(select value from cat_ids where key='variant_a'),11,'opening',gen_random_uuid(),'Synthetic other branch stock');
+-- Ledger fixtures use the same document path as opening stock.
+select inventory_private.post_document((select value from cat_ids where key='org'),(select value from cat_ids where key='branch'),gen_random_uuid(),'opening',jsonb_build_array(jsonb_build_object('variantId',(select value from cat_ids where key='variant_a'),'quantity',7,'expectedQuantity',0),jsonb_build_object('variantId',(select value from cat_ids where key='variant_b'),'quantity',3,'expectedQuantity',0)),'Synthetic catalog stock fixture',null);
+select inventory_private.post_document((select value from cat_ids where key='org'),(select value from cat_ids where key='branch_two'),gen_random_uuid(),'opening',jsonb_build_array(jsonb_build_object('variantId',(select value from cat_ids where key='variant_a'),'quantity',11,'expectedQuantity',0)),'Synthetic other branch stock',null);
 set local role authenticated;
 select set_config('request.jwt.claim.sub',(select value::text from cat_ids where key='manager'),true);
 do $$declare r jsonb;org uuid:=(select value from cat_ids where key='org');style uuid:=(select value from cat_ids where key='style');begin
