@@ -97,3 +97,7 @@ INV-03 adds supplier receipts, retained items, protected actual costs, atomic st
 ## Transfers milestone
 
 INV-04 adds immutable drafts, source dispatch, unavailable in-transit stock, destination confirmation and documented damaged/missing transit adjustments. Dispatched values and estimated provenance follow goods atomically; managers are scoped to the appropriate branch and cannot read costs. Migration 0013, eleven SQL suites, 27 unit tests and real dispatch/receipt/sale races passed. See docs/TRANSFERS.md. Real two-branch authenticated UI acceptance and accounting-policy review remain pilot checks; SMTP is deferred.
+
+## Stock count & reports milestone
+
+INV-05 adds per-branch low-stock thresholds, scoped availability/transit reporting, immutable physical counts, configurable owner approval, strict snapshot validation, CSV preview/import and complete bounded exports. Historical movement reports reconcile opening/in/out/closing in the organization timezone. Migration 0014, 32 unit tests, twelve SQL suites and count/approval/sale/receipt/revocation races passed. See docs/STOCK_COUNTS_REPORTS.md. Next PRD feature: POS-01 checkout. Real activated-account acceptance and accounting-policy review remain pilot checks; SMTP is deferred.
