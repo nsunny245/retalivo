@@ -87,3 +87,5 @@ INV-01 adds product styles, independent sellable size/color variants, tenant-uni
 ## Stock ledger milestone
 
 INV-02 adds append-only stock documents, owner opening/adjustment posting, branch/variant history and reconciliation, exact retry references, stale-balance checks and a private six-kind posting primitive for later receiving/POS/returns/transfers. All nine SQL suites and real competing-connection oversell/retry/isolation checks passed on disposable PostgreSQL. See docs/STOCK_LEDGER.md. Next PRD feature: INV-03 receiving. SMTP remains deferred.
+
+Stock authorization also revalidates permissions after waiting for the organization lock (migration 0011), verified with a concurrent grant-revocation test.

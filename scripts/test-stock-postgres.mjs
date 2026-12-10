@@ -40,6 +40,9 @@ try{
  console.log('PASS repeatable-read stale writer: serialization failure prevents oversell');
  await identity(a,'owner');await identity(b,'owner');await a.query('begin');await post(a,'variant_b',-1,{kind:'adjustment',source:null,expected:5});await b.query('begin');const outdated=post(b,'variant_b',-1,{kind:'adjustment',source:null,expected:5}).then(()=>({ok:true}),e=>({code:e.code}));await waitForLock();await a.query('commit');assert.equal((await outdated).code,'23514');await b.query('rollback');assert.equal(await balance('variant_b'),4);
  console.log('PASS competing manual adjustments: stale expected balance denied');
+ // A grant revoked by the lock holder must take effect before the queued stock write.
+ await identity(a,'owner');await identity(b,'cashier');await a.query('begin');await a.query('select id from public.organizations where id=$1 for update',[ids.org]);await a.query('delete from public.branch_grants where organization_id=$1 and user_id=$2',[ids.org,ids.cashier]);await b.query('begin');const revoked=post(b,'variant_b',-1).then(()=>({ok:true}),e=>({code:e.code}));await waitForLock();await a.query('commit');assert.equal((await revoked).code,'42501');await b.query('rollback');assert.equal(await balance('variant_b'),4);
+ console.log('PASS grant revoked during lock wait: queued stock deduction denied');
  console.log('PASS isolated PostgreSQL migration, regression and concurrency checks');
 }finally{
  await Promise.allSettled(clients.map(c=>c.end()));await runtime.stop();await fs.rm(root,{recursive:true,force:true});
