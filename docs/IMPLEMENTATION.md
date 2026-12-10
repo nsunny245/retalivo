@@ -70,4 +70,8 @@ ATT-01 implements owner PIN setup/disable, expiring branch kiosks, persistent de
 
 ## Shift rules milestone
 
-ATT-02 adds immutable shift rules, effective-dated employee scheduling, retained session snapshots and daily shift review. Overnight dates, grace periods, paid/unpaid break overlap, absence cutoffs and unresolved missing checkouts are calculated on the server. Migration 0006 and rollback-only acceptance tests cover branch permissions and lifecycle rules. New assignments start tomorrow or later; historical attendance is not rewritten. ATT-03 corrections and leave are next. See docs/SHIFT_RULES.md.
+ATT-02 adds immutable shift rules, effective-dated employee scheduling, retained session snapshots and daily shift review. Overnight dates, grace periods, paid/unpaid break overlap, absence cutoffs and unresolved missing checkouts are calculated on the server. Migration 0006 and rollback-only acceptance tests cover branch permissions and lifecycle rules. New assignments start tomorrow or later; historical attendance is not rewritten. ATT-03 corrections and leave are implemented; ATT-04 reports and exports are next. See docs/SHIFT_RULES.md.
+
+## Corrections and leave milestone
+
+ATT-03 adds linked employee self-service, explicit branch reviewer grants, reasoned decisions, append-only attendance overlays and full-day leave approval/cancellation. Original attendance remains intact; daily shift review uses approved effective records. Migration 0007 and all six rollback-only database suites passed preflight. See docs/CORRECTIONS_LEAVE.md. SMTP remains deferred.
