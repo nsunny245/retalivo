@@ -7,6 +7,7 @@ for(const path of ['/api/onboarding','/api/branches','/api/invitations','/api/em
   assert.equal(foreign.status,403,path+' denies foreign origin');
 }
 assert.equal((await fetch(base+'/api/account')).status,401);
+assert.equal((await fetch(base+'/api/attendance-reports')).status,401);
 assert.equal((await fetch(base+'/auth/signout',{method:'POST',headers:{Origin:'https://untrusted.example'}})).status,403);
 const page=await fetch(base+'/app?org=00000000-0000-0000-0000-000000000000');
 const html=await page.text();

@@ -8,7 +8,7 @@ Corrections can add missed sessions, change/complete existing sessions, void inc
 
 Full-day leave uses the shift start date for overnight shifts. Approved leave cannot overlap other approved leave or attendance. Clock-in is blocked on approved leave. Cancellation is a separate retained event; it does not erase the original approval. Leave has zero actual worked minutes; entitlement balances, paid leave valuation and payroll are outside this milestone.
 
-Times are entered in the organization timezone. Nonexistent daylight-saving times are rejected. Corrections must be past attendance within 366 days and at most 36 hours long. Leave spans are limited to 366 inclusive days. Lists show the latest 200 accessible requests/records. Monthly filtering and exports remain ATT-04.
+Times are entered in the organization timezone. Nonexistent daylight-saving times are rejected. Corrections must be past attendance within 366 days and at most 36 hours long. Leave spans are limited to 366 inclusive days. Lists show the latest 200 accessible requests/records. ATT-04 now implements monthly filtering, CSV and print reports; see docs/ATTENDANCE_REPORTS.md.
 
 Migration `0007_corrections_leave.sql` adds RLS-protected account links, reviewer grants, requests, adjustments and cancellation records. No direct authenticated table writes are granted. Mutations serialize through the organization lock and revalidate membership, branch and subscription. Expired subscriptions retain read access, withdrawal and access revocation; approvals and new requests require an operational subscription. Managers without approval grants cannot read another employee's leave reasons merely because they manage the branch.
 

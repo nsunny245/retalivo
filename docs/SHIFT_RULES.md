@@ -26,7 +26,7 @@ New templates and assignment changes require active organization/subscription ac
 
 Migration `0006_shift_rules.sql` adds `shift_templates`, `shift_assignments` and `attendance_shift_sessions`, all with tenant/branch-scoped RLS and no direct client writes. Normal writes serialize using the existing organization lock. A trigger rejects overlapping employee schedule dates; immutable template and snapshot triggers prevent changing captured rules. Lifecycle changes retain prior schedules and audit reasons. Managers receive only attendance-relevant employee fields; salary/contact permissions are unchanged. Client-supplied calculation timestamps are not accepted by the public review RPC.
 
-The UI displays the latest 100 templates, 250 assignment history rows and 100 unscheduled sessions for the selected local date. Daily review calculations use all assignments applying to that date. ATT-03 now supplies approved correction overlays and full-day leave recalculation. Monthly filters and exports remain ATT-04. SMTP remains deferred by user request.
+The UI displays the latest 100 templates, 250 assignment history rows and 100 unscheduled sessions for the selected local date. Daily review calculations use all assignments applying to that date. ATT-03 now supplies approved correction overlays and full-day leave recalculation. ATT-04 now adds monthly filters, CSV and print reports; see docs/ATTENDANCE_REPORTS.md. SMTP remains deferred by user request.
 
 ## Verification
 
