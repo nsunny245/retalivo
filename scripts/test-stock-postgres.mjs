@@ -63,6 +63,19 @@ try{
  console.log('PASS concurrent duplicate supplier reference: second receipt rejected atomically');
  await a.query('begin');await receive(a,{quantity:2,cost:25000});await b.query('begin');const afterReceiptSale=post(b,'blank_variant',-2);await waitForLock();await a.query('commit');await afterReceiptSale;await b.query('commit');assert.equal(await balance('blank_variant'),6);assert.equal(await carrying(),'75156');
  console.log('PASS receipt competing with sale: deduction uses the newly committed weighted cost');
+ // Transfer dispatch/receipt must contend on the same organization mutex.
+ async function transferAction(c,t,request,operation,lines=[],reason='Concurrent transfer fixture'){return (await c.query('select public.act_inventory_transfer($1,$2,$3,$4,$5::jsonb,$6) result',[ids.org,t,request,operation,JSON.stringify(lines),reason])).rows[0].result;}
+ async function draft(quantity){const t=randomUUID();await admin.query('select public.create_inventory_transfer($1,$2,$3,$4,$5::jsonb,$6)',[ids.org,t,ids.branch,ids.branch_two,JSON.stringify([{variantId:ids.blank_variant,quantity}]),'Concurrent transfer fixture']);return t;}
+ const transfer=await draft(4),dispatchId=randomUUID();await a.query('begin');await transferAction(a,transfer,dispatchId,'dispatch');await b.query('begin');const dispatchRetry=transferAction(b,transfer,dispatchId,'dispatch');await waitForLock();await a.query('commit');assert.equal((await dispatchRetry).replayed,true);await b.query('commit');assert.equal(await balance('blank_variant'),2);
+ console.log('PASS concurrent transfer dispatch retry: one deduction and one transit record');
+ const receiptCounts=[{variantId:ids.blank_variant,received:4,damaged:0,missing:0}],receiveId=randomUUID();await a.query('begin');await transferAction(a,transfer,receiveId,'receive',receiptCounts);await b.query('begin');const transferReceiptRetry=transferAction(b,transfer,receiveId,'receive',receiptCounts);await waitForLock();await a.query('commit');assert.equal((await transferReceiptRetry).replayed,true);await b.query('commit');
+ const destination=(await admin.query('select sum(quantity)::text q from public.stock_movements where organization_id=$1 and branch_id=$2 and product_id=$3',[ids.org,ids.branch_two,ids.blank_variant])).rows[0];assert.equal(destination.q,'4');
+ const values=(await admin.query('select sum(value_paisa)::text value from inventory_private.stock_values where organization_id=$1 and product_id=$2',[ids.org,ids.blank_variant])).rows[0];assert.equal(values.value,'75156');
+ console.log('PASS concurrent transfer receipt retry: one addition, exact cross-branch value conservation');
+ const lastTransfer=await draft(2);await a.query('begin');await transferAction(a,lastTransfer,randomUUID(),'dispatch');await b.query('begin');const oversold=post(b,'blank_variant',-1).then(()=>({ok:true}),e=>({code:e.code}));await waitForLock();await a.query('commit');assert.equal((await oversold).code,'23514');await b.query('rollback');assert.equal(await balance('blank_variant'),0);
+ console.log('PASS dispatch competing with sale: transit stock cannot be sold');
+ await a.query('begin');await transferAction(a,lastTransfer,randomUUID(),'receive',[{variantId:ids.blank_variant,received:2,damaged:0,missing:0}]);await b.query('begin');const duplicateTransferReceipt=transferAction(b,lastTransfer,randomUUID(),'receive',[{variantId:ids.blank_variant,received:2,damaged:0,missing:0}]).then(()=>({ok:true}),e=>({code:e.code}));await waitForLock();await a.query('commit');assert.equal((await duplicateTransferReceipt).code,'23514');await b.query('rollback');
+ console.log('PASS distinct concurrent receipt references cannot receive a transfer twice');
  console.log('PASS isolated PostgreSQL migration, regression and concurrency checks');
 }finally{
  await Promise.allSettled(clients.map(c=>c.end()));await runtime.stop();await fs.rm(root,{recursive:true,force:true});

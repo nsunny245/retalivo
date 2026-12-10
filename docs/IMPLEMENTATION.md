@@ -92,4 +92,8 @@ Stock authorization also revalidates permissions after waiting for the organizat
 
 ## Receiving milestone
 
-INV-03 adds supplier receipts, retained items, protected actual costs, atomic stock/value posting, duplicate/reference protection and provisional moving weighted-average branch valuation. Migration 0012 preserves preexisting quantities with explicitly estimated cost cutover. See docs/RECEIVING.md. All ten SQL suites and receipt/stock competing-connection tests pass. Next PRD feature: INV-04 transfers; accounting-policy and activated-account acceptance remain pilot checks.
+INV-03 adds supplier receipts, retained items, protected actual costs, atomic stock/value posting, duplicate/reference protection and provisional moving weighted-average branch valuation. Migration 0012 preserves preexisting quantities with explicitly estimated cost cutover. See docs/RECEIVING.md. All ten SQL suites and receipt/stock competing-connection tests pass. INV-04 transfers is now implemented; accounting-policy and activated-account acceptance remain pilot checks.
+
+## Transfers milestone
+
+INV-04 adds immutable drafts, source dispatch, unavailable in-transit stock, destination confirmation and documented damaged/missing transit adjustments. Dispatched values and estimated provenance follow goods atomically; managers are scoped to the appropriate branch and cannot read costs. Migration 0013, eleven SQL suites, 27 unit tests and real dispatch/receipt/sale races passed. See docs/TRANSFERS.md. Real two-branch authenticated UI acceptance and accounting-policy review remain pilot checks; SMTP is deferred.

@@ -1,0 +1,12 @@
+import {z} from 'zod';
+const quantity=z.number().int().min(0).max(1000000);
+const reason=z.string().trim().min(5).max(300);
+export const createTransferInput=z.object({operation:z.literal('create'),organizationId:z.uuid(),transferId:z.uuid(),sourceId:z.uuid(),destinationId:z.uuid(),reason,lines:z.array(z.object({variantId:z.uuid(),quantity:quantity.refine(v=>v>0)}).strict()).min(1).max(25)}).strict().refine(v=>v.sourceId!==v.destinationId&&new Set(v.lines.map(l=>l.variantId)).size===v.lines.length,'Choose different branches and distinct variants.');
+export const actTransferInput=z.object({operation:z.enum(['dispatch','receive','cancel']),organizationId:z.uuid(),transferId:z.uuid(),requestId:z.uuid(),reason,lines:z.array(z.object({variantId:z.uuid(),received:quantity,damaged:quantity,missing:quantity}).strict()).max(25)}).strict().refine(v=>v.operation==='receive'?v.lines.length>0&&new Set(v.lines.map(l=>l.variantId)).size===v.lines.length:v.lines.length===0);
+export const transferInput=z.union([createTransferInput,actTransferInput]);
+export type TransferInput=z.infer<typeof transferInput>;
+export type TransferState='draft'|'in_transit'|'received'|'cancelled';
+export const transferStates={draft:'Draft',in_transit:'In transit',received:'Received',cancelled:'Cancelled'};
+export type TransferLine={variantId:string;name:string;sku:string|null;size:string;color:string;quantity:number;received:number|null;damaged:number|null;missing:number|null;dispatchedValuePaisa?:string|null;receivedValuePaisa?:string|null;lossValuePaisa?:string|null;estimated?:boolean|null};
+export type TransferSummary={id:string;source:string;destination:string;state:TransferState;createdAt:string;reason:string;units:number;transitUnits:number};
+export type TransferDetail=Omit<TransferSummary,'units'|'transitUnits'>&{sourceId:string;destinationId:string;createdBy:string;canDispatch:boolean;canReceive:boolean;lines:TransferLine[];events:{id:string;action:string;actorId:string;reason:string;postedAt:string}[]};

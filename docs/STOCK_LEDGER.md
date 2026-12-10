@@ -40,4 +40,6 @@ The script creates a fresh loopback-only database with synthetic Auth roles, app
 
 ## Receiving valuation integration
 
-INV-03 now updates provisional carrying value atomically for each new stock movement and exposes owner-only valuation in Receiving. Actual supplier receipts use their retained unit costs; opening/manual incoming quantities remain estimated. See docs/RECEIVING.md for rounding, cutover and future return/transfer source-cost requirements.
+INV-03 now updates provisional carrying value atomically for each new stock movement and exposes owner-only valuation in Receiving. Actual supplier receipts use their retained unit costs; opening/manual incoming quantities remain estimated. See docs/RECEIVING.md for rounding, cutover and return source-cost requirements.
+
+INV-04 now posts transfer dispatch/receipt through the same mutex and stock ledger, retaining dispatched source value and recording non-sellable transit losses separately. See docs/TRANSFERS.md.
