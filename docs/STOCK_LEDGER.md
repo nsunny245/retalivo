@@ -37,3 +37,7 @@ STOCK_TEST_RUNTIME=/private/tmp/retalivo-pgverify node scripts/test-stock-postgr
 ```
 
 The script creates a fresh loopback-only database with synthetic Auth roles, applies all migrations, runs all rollback suites and races two connections. It stops and removes that database afterward. The external runtime is not an application dependency. References: [PostgreSQL locking](https://www.postgresql.org/docs/17/explicit-locking.html) and [embedded-postgres runtime](https://github.com/leinelissen/embedded-postgres).
+
+## Receiving valuation integration
+
+INV-03 now updates provisional carrying value atomically for each new stock movement and exposes owner-only valuation in Receiving. Actual supplier receipts use their retained unit costs; opening/manual incoming quantities remain estimated. See docs/RECEIVING.md for rounding, cutover and future return/transfer source-cost requirements.

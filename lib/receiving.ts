@@ -1,0 +1,8 @@
+import {z} from 'zod';
+export const receivingInput=z.object({organizationId:z.uuid(),branchId:z.uuid(),receiptId:z.uuid(),supplier:z.string().trim().min(2).max(120),reference:z.string().trim().max(80),reason:z.string().trim().min(5).max(300),lines:z.array(z.object({variantId:z.uuid(),quantity:z.number().int().min(1).max(1000000),unitCostPaisa:z.number().int().min(0).max(99999999999)}).strict()).min(1).max(25)}).strict().refine(i=>new Set(i.lines.map(l=>l.variantId)).size===i.lines.length,{message:'Choose each variant once.'});
+export type ReceivingInput=z.infer<typeof receivingInput>;
+export type ReceiptSummary={id:string;supplier:string;reference:string;reason:string;postedAt:string;branchName:string;lineCount:number;units:number;totalCostPaisa?:string};
+export type ReceiptDetail=ReceiptSummary&{branchId:string;actorId:string;lines:{variantId:string;name:string;sku:string|null;size:string;color:string;quantity:number;unitCostPaisa?:number;lineTotalPaisa?:string;valueAfterPaisa?:string;estimatedAfter?:boolean}[]};
+export type ValuationRow={variantId:string;name:string;sku:string|null;size:string;color:string;quantity:number;valuePaisa:string;averageCostPaisa:string|null;estimated:boolean;needsReconciliation:boolean};
+export function exactMoney(paisa:string|bigint){const n=BigInt(paisa);const negative=n<0n;const a=negative?-n:n;return `${negative?'-':''}PKR ${(a/100n).toLocaleString('en-PK')}.${String(a%100n).padStart(2,'0')}`;}
+export function receiptTotal(lines:{quantity:number;unitCostPaisa:number}[]){return lines.reduce((sum,l)=>sum+BigInt(l.quantity)*BigInt(l.unitCostPaisa),0n);}

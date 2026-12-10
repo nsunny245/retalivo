@@ -14,7 +14,15 @@ try{
  async function client(){const c=runtime.getPgClient('postgres','127.0.0.1');await c.connect();clients.push(c);return c;}
  const admin=await client();
  await admin.query(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,aud text,role text,created_at timestamptz default now());create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,public to anon,authenticated,service_role;grant execute on function auth.uid() to anon,authenticated,service_role;`);
- for(const file of (await fs.readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')).sort())await admin.query(await fs.readFile('supabase/migrations/'+file,'utf8'));
+ let cutover;
+ for(const file of (await fs.readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')).sort()){
+  if(file==='0012_receiving.sql'){
+   const user=randomUUID(),style=randomUUID(),variant=randomUUID();await admin.query('insert into auth.users(id,email,email_confirmed_at,aud,role) values($1,$2,now(),$3,$3)',[user,'valuation-cutover@example.invalid','authenticated']);await admin.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);const org=(await admin.query("select public.bootstrap_organization('Valuation cutover fixture','Main','Asia/Karachi') org")).rows[0].org;const branch=(await admin.query('select id from public.branches where organization_id=$1',[org])).rows[0].id;await admin.query("update public.subscriptions set state='active',expires_at=now()+interval '1 day' where organization_id=$1",[org]);await admin.query("select public.save_catalog_style($1,$2,0,'Cutover variant','',true,'Cutover fixture style')",[org,style]);await admin.query("select public.save_catalog_variant($1,$2,$3,0,'CUTOVER','','','',1000,500,true,'Cutover fixture variant')",[org,style,variant]);await admin.query("select inventory_private.post_document($1,$2,$3,'opening',$4::jsonb,'Pre-valuation opening fixture',null)",[org,branch,randomUUID(),JSON.stringify([{variantId:variant,quantity:3,expectedQuantity:0}])]);cutover={org,branch,variant};
+  }
+  await admin.query(await fs.readFile('supabase/migrations/'+file,'utf8'));
+ }
+ const migrated=(await admin.query('select quantity,value_paisa::text value from inventory_private.valuation_cutover where organization_id=$1',[cutover.org])).rows[0];assert.equal(Number(migrated.quantity),3);assert.equal(migrated.value,'1500');const estimated=(await admin.query('select estimated from inventory_private.stock_values where organization_id=$1',[cutover.org])).rows[0].estimated;assert.equal(estimated,true);console.log('PASS valuation cutover preserves existing stock and explicitly marks catalog-cost estimates');
+
  for(const file of (await fs.readdir('supabase/tests')).filter(f=>f.endsWith('.sql')).sort()){await admin.query(await fs.readFile('supabase/tests/'+file,'utf8'));console.log('PASS SQL',file);}
  const fixture=(await fs.readFile('supabase/tests/product_catalog.sql','utf8')).split('do $$declare org uuid')[0];
  await admin.query(fixture);const ids=Object.fromEntries((await admin.query('select key,value from cat_ids')).rows.map(r=>[r.key,r.value]));await admin.query('commit');
@@ -43,6 +51,18 @@ try{
  // A grant revoked by the lock holder must take effect before the queued stock write.
  await identity(a,'owner');await identity(b,'cashier');await a.query('begin');await a.query('select id from public.organizations where id=$1 for update',[ids.org]);await a.query('delete from public.branch_grants where organization_id=$1 and user_id=$2',[ids.org,ids.cashier]);await b.query('begin');const revoked=post(b,'variant_b',-1).then(()=>({ok:true}),e=>({code:e.code}));await waitForLock();await a.query('commit');assert.equal((await revoked).code,'42501');await b.query('rollback');assert.equal(await balance('variant_b'),4);
  console.log('PASS grant revoked during lock wait: queued stock deduction denied');
+ // Receiving uses the same mutex; actual costs and quantities must advance together.
+ await identity(a,'owner');await identity(b,'owner');
+ async function receive(c,{document=randomUUID(),reference=randomUUID(),quantity=1,cost=1}={}){return (await c.query('select public.post_purchase_receipt($1,$2,$3,$4,$5,$6::jsonb,$7) result',[ids.org,ids.branch,document,'Concurrent supplier fixture',reference,JSON.stringify([{variantId:ids.blank_variant,quantity,unitCostPaisa:cost}]),'Concurrent delivery fixture'])).rows[0].result;}
+ async function carrying(){return (await admin.query('select value_paisa::text value from inventory_private.stock_values where organization_id=$1 and branch_id=$2 and product_id=$3',[ids.org,ids.branch,ids.blank_variant])).rows[0].value;}
+ const sameReceipt={document:randomUUID(),reference:'SAME-DELIVERY',quantity:3,cost:10001};await a.query('begin');await receive(a,sameReceipt);await b.query('begin');const receiptRetry=receive(b,sameReceipt);await waitForLock();await a.query('commit');assert.equal((await receiptRetry).replayed,true);await b.query('commit');assert.equal(await balance('blank_variant'),3);assert.equal(await carrying(),'30003');
+ console.log('PASS concurrent receiving retry: one receipt, one stock addition and one exact valuation update');
+ await a.query('begin');await receive(a,{cost:10002});await b.query('begin');const secondReceipt=receive(b,{cost:10003});await waitForLock();await a.query('commit');await secondReceipt;await b.query('commit');assert.equal(await balance('blank_variant'),5);assert.equal(await carrying(),'50008');
+ console.log('PASS concurrent distinct receipts: both costs included without a lost valuation update');
+ await a.query('begin');await receive(a,{reference:'DUP-SUPPLIER-INVOICE',cost:200});await b.query('begin');const duplicateInvoice=receive(b,{reference:'dup-supplier-invoice',cost:200}).then(()=>({ok:true}),e=>({code:e.code}));await waitForLock();await a.query('commit');assert.equal((await duplicateInvoice).code,'23505');await b.query('rollback');assert.equal(await balance('blank_variant'),6);assert.equal(await carrying(),'50208');
+ console.log('PASS concurrent duplicate supplier reference: second receipt rejected atomically');
+ await a.query('begin');await receive(a,{quantity:2,cost:25000});await b.query('begin');const afterReceiptSale=post(b,'blank_variant',-2);await waitForLock();await a.query('commit');await afterReceiptSale;await b.query('commit');assert.equal(await balance('blank_variant'),6);assert.equal(await carrying(),'75156');
+ console.log('PASS receipt competing with sale: deduction uses the newly committed weighted cost');
  console.log('PASS isolated PostgreSQL migration, regression and concurrency checks');
 }finally{
  await Promise.allSettled(clients.map(c=>c.end()));await runtime.stop();await fs.rm(root,{recursive:true,force:true});
