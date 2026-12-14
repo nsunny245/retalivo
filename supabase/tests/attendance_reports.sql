@@ -100,6 +100,12 @@ select set_config('request.jwt.claim.sub',(select value::text from rq_ids where 
 do $$begin
  if jsonb_array_length(public.attendance_report((select value from rq_ids where key='org'),null,null,(select value from rq_days where key='day'),(select value from rq_days where key='day'))->'rows')<>109 then raise exception 'FAIL expired read access';end if;
 end$$;
+-- REP-01 uses the same effective attendance after approved correction, void and leave.
+do $$declare o uuid:=(select value from rq_ids where key='org');d date:=(select value from rq_days where key='day');a jsonb;r jsonb;minutes numeric;leaves integer;open_rows integer;begin
+ a:=public.attendance_report(o,null,null,d,d);r:=public.owner_dashboard(o,null,d,d);
+ select coalesce(sum((x->>'recordedMinutes')::numeric),0),count(*)filter(where x->>'status'='approved_leave'),count(*)filter(where x->>'status' in ('missing_checkout','checked_in','timezone_review','unmatched','leave_conflict')) into minutes,leaves,open_rows from jsonb_array_elements(a->'rows')x;
+ if (r#>>'{attendance,recordedMinutes}')::numeric<>minutes or (r#>>'{attendance,leaveDays}')::integer<>leaves or(r#>>'{attendance,unresolved}')::integer<>open_rows then raise exception 'FAIL dashboard effective attendance agreement %',r;end if;
+end$$;
 reset role;
 rollback;
 select 'PASS ATT-04 date/employee/branch filters, effective correction totals, no inferred checkout, cutoff absence, tenant/role denial and expired reads; fixtures rolled back' as result;

@@ -148,6 +148,11 @@ try{
  console.log('PASS competing cash counts: second reviewer must refresh latest count');
  await admin.query('insert into public.branch_grants(organization_id,user_id,branch_id) values($1,$2,$3)',[ids.org,ids.manager,ids.branch]);await identity(b,'manager');await a.query('begin');await a.query('select id from public.organizations where id=$1 for update',[ids.org]);await a.query('delete from public.branch_grants where organization_id=$1 and user_id=$2 and branch_id=$3',[ids.org,ids.manager,ids.branch]);await b.query('begin');const deniedExpense=expense(b,randomUUID()).then(()=>({ok:true}),e=>({code:e.code}));await waitForLock();await a.query('commit');assert.equal((await deniedExpense).code,'42501');await b.query('rollback');
  console.log('PASS finance permission revoked during lock wait: queued expense denied');
+ // REP-01 readers see committed financial snapshots without taking operational locks.
+ await identity(admin,'owner');await identity(a,'owner');
+ async function ownerOverview(){return (await admin.query('select public.owner_dashboard($1,null,$2,$2) r',[ids.org,cashDay])).rows[0].r;}
+ const dashboardBefore=await ownerOverview();await a.query('begin');await expense(a,randomUUID());const dashboardDuring=await ownerOverview();assert.equal(dashboardDuring.financial.expensesPaisa,dashboardBefore.financial.expensesPaisa);await a.query('commit');const dashboardAfter=await ownerOverview();assert.equal(BigInt(dashboardAfter.financial.expensesPaisa),BigInt(dashboardBefore.financial.expensesPaisa)+25n);assert.equal(dashboardAfter.branches.reduce((n,b)=>n+BigInt(b.expensesPaisa),0n),BigInt(dashboardAfter.financial.expensesPaisa));
+ console.log('PASS owner dashboard: no uncommitted expense and branch totals reconcile after atomic commit');
  console.log('PASS isolated PostgreSQL migration, regression and concurrency checks');
 }finally{
  await Promise.allSettled(clients.map(c=>c.end()));await runtime.stop();await fs.rm(root,{recursive:true,force:true});
