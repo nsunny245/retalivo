@@ -6,9 +6,9 @@ Open Checkout & invoices, choose a branch, then scan/type a SKU or barcode and p
 
 Owners and assigned managers/cashiers may checkout and read branch invoice history. Employees, other tenants, unassigned branches and anonymous users are denied. Owners/assigned managers may apply an invoice-level PKR discount with a reason; cashiers cannot apply discounts. A cashier needing a discount must ask an authorized person to complete checkout under their own account.
 
-Payment methods are cash, card and bank transfer. Cash tendered must cover the total and exact change is recorded. Card/bank amounts equal the invoice total: staff confirm the external payment and optionally record a terminal/transfer reference. Retalivo does not charge cards, initiate bank transfers, verify external settlement or store card/account credentials. POS-01 records one complete payment, including a zero-total fully discounted invoice. Split tender and credit balances are not part of this milestone.
+Payment methods are cash, card and bank transfer. Cash tendered must cover the total and exact change is recorded. Card/bank amounts equal the invoice total: staff confirm the external payment and optionally record a terminal/transfer reference. Retalivo does not charge cards, initiate bank transfers, verify external settlement or store card/account credentials. POS-01 records one complete payment, including a zero-total fully discounted invoice. POS-02 additionally supports named-customer credit with an initial deposit and later collections. Split tender in one checkout remains outside P0.
 
-An optional customer name/reference is retained on the invoice, without creating a customer account or credit ledger. Returns and credit are POS-02. Tax fields/policies remain PRD decisions: no tax amount or fiscal/tax-invoice certification is inferred. This is a sales receipt, not launch/legal sign-off.
+An optional customer name/reference is retained on the invoice, without creating a customer account or credit ledger. POS-02 now supplies linked returns and credit accounts; see docs/RETURNS_CREDIT.md. Tax fields/policies remain PRD decisions: no tax amount or fiscal/tax-invoice certification is inferred. This is a sales receipt, not launch/legal sign-off.
 
 ## Transaction integrity and money
 

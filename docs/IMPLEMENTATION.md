@@ -105,3 +105,7 @@ INV-05 adds per-branch low-stock thresholds, scoped availability/transit reporti
 ## Checkout milestone
 
 POS-01 adds branch-scoped SKU/barcode checkout, exact PKR totals, authorized discounts, recorded cash/card/bank payments, optional invoice customer details and immutable printable receipts/history. Invoice/payment/stock/retained COGS commit atomically in migration 0015. Build, 35 unit tests, thirteen SQL suites and complete checkout retry/oversell/price/revocation races passed. See docs/CHECKOUT.md. Next PRD feature: POS-02 returns & credit. Real activated-account/scanner/printer acceptance and accounting-policy validation remain pilot checks; SMTP is deferred.
+
+## Returns & credit milestone
+
+POS-02 adds linked partial/full returns with sold-quantity ceilings, refund quotes/methods, reasoned stock dispositions and original-cost restocking. Named branch customers support credit checkout, initial deposits, immutable later payments and derived invoice/customer balances. Net paid plus outstanding reconciles to net invoice under concurrent returns/collections. Migration 0016, 39 unit tests, fourteen SQL suites and real competing-connection checks passed. See docs/RETURNS_CREDIT.md. Next PRD feature: FIN-01 expenses & cash. Real activated-account financial journeys and adviser/pilot policy validation remain open; SMTP stays deferred.
