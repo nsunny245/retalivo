@@ -109,3 +109,7 @@ POS-01 adds branch-scoped SKU/barcode checkout, exact PKR totals, authorized dis
 ## Returns & credit milestone
 
 POS-02 adds linked partial/full returns with sold-quantity ceilings, refund quotes/methods, reasoned stock dispositions and original-cost restocking. Named branch customers support credit checkout, initial deposits, immutable later payments and derived invoice/customer balances. Net paid plus outstanding reconciles to net invoice under concurrent returns/collections. Migration 0016, 39 unit tests, fourteen SQL suites and real competing-connection checks passed. See docs/RETURNS_CREDIT.md. Next PRD feature: FIN-01 expenses & cash. Real activated-account financial journeys and adviser/pilot policy validation remain open; SMTP stays deferred.
+
+## Expenses & cash milestone
+
+FIN-01 adds branch expense categories/dates/methods/references, immutable linked full reversals and daily branch cash summaries. Cash includes actual initial payments/deposits and later credit collections, less cash refunds/expenses plus expense reversals; unpaid credit and noncash methods are excluded. Explicit opening floats and counted cash produce retained snapshot variances, with stale-source and competing-count protection. Migration 0017, 42 unit tests, fifteen SQL suites and expense/reversal/count/revocation concurrency checks passed. See docs/EXPENSES_CASH.md. Next PRD feature: REP-01 owner dashboard. Real activated-account cash-count acceptance and adviser/pilot policy review remain open; SMTP stays deferred.

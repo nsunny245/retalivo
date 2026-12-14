@@ -130,6 +130,24 @@ try{
  console.log('PASS competing collections cannot overpay the outstanding balance');
  const quotedSale=await creditSale(),quotedLine=await line(quotedSale);await a.query('begin');await collection(a,quotedSale,randomUUID(),101);await b.query('begin');const staleRefund=returned(b,quotedSale,quotedLine,randomUUID(),0,101).then(()=>({ok:true}),e=>({code:e.code}));await waitForLock();await a.query('commit');assert.equal((await staleRefund).code,'23514');await b.query('rollback');assert.equal(Number((await admin.query('select count(*) n from public.sale_returns where sale_id=$1',[quotedSale])).rows[0].n),0);
  console.log('PASS payment racing a quoted return: changed refund/credit split rejected atomically');
+ // FIN-01: one expense/reversal/count per intent, with stale source protection.
+ await identity(a,'owner');await identity(b,'owner');await identity(admin,'owner');
+ const cashDay=(await admin.query("select (clock_timestamp() at time zone 'Asia/Karachi')::date::text d")).rows[0].d;
+ async function expense(c,id,reverses=null){return (await c.query('select public.post_branch_expense($1,$2,$3,$4,$5,25,$6,$7,$8,$9) r',[ids.org,ids.branch,id,'supplies',cashDay,'cash','','Concurrency expense fixture',reverses])).rows[0].r;}
+ async function finance(c=admin){return (await c.query('select public.branch_finance($1,$2,$3) r',[ids.org,ids.branch,cashDay])).rows[0].r;}
+ async function cashCount(c,id,revision){return (await c.query('select public.record_cash_count($1,$2,$3,$4,100,100,$5,$6) r',[ids.org,ids.branch,id,cashDay,revision,'Concurrent cash count fixture'])).rows[0].r;}
+ const expenseId=randomUUID();await a.query('begin');await expense(a,expenseId);await b.query('begin');const expenseRetry=expense(b,expenseId);await waitForLock();await a.query('commit');assert.equal((await expenseRetry).replayed,true);await b.query('commit');
+ console.log('PASS concurrent identical expense: one immutable expense and one cash outflow');
+ await a.query('begin');await expense(a,randomUUID(),expenseId);await b.query('begin');const secondReversal=expense(b,randomUUID(),expenseId).then(()=>({ok:true}),e=>({code:e.code}));await waitForLock();await a.query('commit');assert.equal((await secondReversal).code,'23514');await b.query('rollback');
+ console.log('PASS competing expense reversals: original expense offset once');
+ let cashSnapshot=await finance();const cashCountId=randomUUID();await a.query('begin');await cashCount(a,cashCountId,cashSnapshot.cash.revision);await b.query('begin');const cashCountRetry=cashCount(b,cashCountId,cashSnapshot.cash.revision);await waitForLock();await a.query('commit');assert.equal((await cashCountRetry).replayed,true);await b.query('commit');
+ console.log('PASS concurrent identical cash count: one retained snapshot');
+ cashSnapshot=await finance();await a.query('begin');await expense(a,randomUUID());await b.query('begin');const staleCash=cashCount(b,randomUUID(),cashSnapshot.cash.revision).then(()=>({ok:true}),e=>({code:e.code}));await waitForLock();await a.query('commit');assert.equal((await staleCash).code,'23514');await b.query('rollback');
+ console.log('PASS cash count racing expense: stale source rejected');
+ cashSnapshot=await finance();await a.query('begin');await cashCount(a,randomUUID(),cashSnapshot.cash.revision);await b.query('begin');const differentCashCount=cashCount(b,randomUUID(),cashSnapshot.cash.revision).then(()=>({ok:true}),e=>({code:e.code}));await waitForLock();await a.query('commit');assert.equal((await differentCashCount).code,'23514');await b.query('rollback');
+ console.log('PASS competing cash counts: second reviewer must refresh latest count');
+ await admin.query('insert into public.branch_grants(organization_id,user_id,branch_id) values($1,$2,$3)',[ids.org,ids.manager,ids.branch]);await identity(b,'manager');await a.query('begin');await a.query('select id from public.organizations where id=$1 for update',[ids.org]);await a.query('delete from public.branch_grants where organization_id=$1 and user_id=$2 and branch_id=$3',[ids.org,ids.manager,ids.branch]);await b.query('begin');const deniedExpense=expense(b,randomUUID()).then(()=>({ok:true}),e=>({code:e.code}));await waitForLock();await a.query('commit');assert.equal((await deniedExpense).code,'42501');await b.query('rollback');
+ console.log('PASS finance permission revoked during lock wait: queued expense denied');
  console.log('PASS isolated PostgreSQL migration, regression and concurrency checks');
 }finally{
  await Promise.allSettled(clients.map(c=>c.end()));await runtime.stop();await fs.rm(root,{recursive:true,force:true});
