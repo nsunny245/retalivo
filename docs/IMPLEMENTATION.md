@@ -101,3 +101,7 @@ INV-04 adds immutable drafts, source dispatch, unavailable in-transit stock, des
 ## Stock count & reports milestone
 
 INV-05 adds per-branch low-stock thresholds, scoped availability/transit reporting, immutable physical counts, configurable owner approval, strict snapshot validation, CSV preview/import and complete bounded exports. Historical movement reports reconcile opening/in/out/closing in the organization timezone. Migration 0014, 32 unit tests, twelve SQL suites and count/approval/sale/receipt/revocation races passed. See docs/STOCK_COUNTS_REPORTS.md. Next PRD feature: POS-01 checkout. Real activated-account acceptance and accounting-policy review remain pilot checks; SMTP is deferred.
+
+## Checkout milestone
+
+POS-01 adds branch-scoped SKU/barcode checkout, exact PKR totals, authorized discounts, recorded cash/card/bank payments, optional invoice customer details and immutable printable receipts/history. Invoice/payment/stock/retained COGS commit atomically in migration 0015. Build, 35 unit tests, thirteen SQL suites and complete checkout retry/oversell/price/revocation races passed. See docs/CHECKOUT.md. Next PRD feature: POS-02 returns & credit. Real activated-account/scanner/printer acceptance and accounting-policy validation remain pilot checks; SMTP is deferred.

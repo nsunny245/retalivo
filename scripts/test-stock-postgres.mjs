@@ -14,15 +14,21 @@ try{
  async function client(){const c=runtime.getPgClient('postgres','127.0.0.1');await c.connect();clients.push(c);return c;}
  const admin=await client();
  await admin.query(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,aud text,role text,created_at timestamptz default now());create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,public to anon,authenticated,service_role;grant execute on function auth.uid() to anon,authenticated,service_role;`);
- let cutover;
+ let cutover,legacySale;
  for(const file of (await fs.readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')).sort()){
   if(file==='0012_receiving.sql'){
    const user=randomUUID(),style=randomUUID(),variant=randomUUID();await admin.query('insert into auth.users(id,email,email_confirmed_at,aud,role) values($1,$2,now(),$3,$3)',[user,'valuation-cutover@example.invalid','authenticated']);await admin.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);const org=(await admin.query("select public.bootstrap_organization('Valuation cutover fixture','Main','Asia/Karachi') org")).rows[0].org;const branch=(await admin.query('select id from public.branches where organization_id=$1',[org])).rows[0].id;await admin.query("update public.subscriptions set state='active',expires_at=now()+interval '1 day' where organization_id=$1",[org]);await admin.query("select public.save_catalog_style($1,$2,0,'Cutover variant','',true,'Cutover fixture style')",[org,style]);await admin.query("select public.save_catalog_variant($1,$2,$3,0,'CUTOVER','','','',1000,500,true,'Cutover fixture variant')",[org,style,variant]);await admin.query("select inventory_private.post_document($1,$2,$3,'opening',$4::jsonb,'Pre-valuation opening fixture',null)",[org,branch,randomUUID(),JSON.stringify([{variantId:variant,quantity:3,expectedQuantity:0}])]);cutover={org,branch,variant};
+  }
+  if(file==='0015_checkout.sql'){
+   legacySale=randomUUID();const owner=(await admin.query("select user_id from public.memberships where organization_id=$1 and role='owner' limit 1",[cutover.org])).rows[0].user_id;
+   await admin.query('insert into public.sales(id,organization_id,branch_id,idempotency_key,total_paisa,method,created_by) values($1,$2,$3,$1,900,$4,$5)',[legacySale,cutover.org,cutover.branch,'cash',owner]);
+   await admin.query('insert into public.sale_lines(organization_id,sale_id,product_id,quantity,price_paisa,cost_paisa) values($1,$2,$3,2,450,123)',[cutover.org,legacySale,cutover.variant]);
   }
   await admin.query(await fs.readFile('supabase/migrations/'+file,'utf8'));
  }
  const migrated=(await admin.query('select quantity,value_paisa::text value from inventory_private.valuation_cutover where organization_id=$1',[cutover.org])).rows[0];assert.equal(Number(migrated.quantity),3);assert.equal(migrated.value,'1500');const estimated=(await admin.query('select estimated from inventory_private.stock_values where organization_id=$1',[cutover.org])).rows[0].estimated;assert.equal(estimated,true);console.log('PASS valuation cutover preserves existing stock and explicitly marks catalog-cost estimates');
 
+ const legacy=(await admin.query('select s.record_source,c.total_cost_paisa::text cost from public.sales s join inventory_private.sale_costs c on c.sale_id=s.id where s.id=$1',[legacySale])).rows[0];assert.equal(legacy.record_source,'legacy');assert.equal(legacy.cost,'246');assert.equal(Number((await admin.query('select count(*) n from public.sale_payments where sale_id=$1',[legacySale])).rows[0].n),0);console.log('PASS legacy sale migration preserves costs privately without inventing payments');
  for(const file of (await fs.readdir('supabase/tests')).filter(f=>f.endsWith('.sql')).sort()){await admin.query(await fs.readFile('supabase/tests/'+file,'utf8'));console.log('PASS SQL',file);}
  const fixture=(await fs.readFile('supabase/tests/product_catalog.sql','utf8')).split('do $$declare org uuid')[0];
  await admin.query(fixture);const ids=Object.fromEntries((await admin.query('select key,value from cat_ids')).rows.map(r=>[r.key,r.value]));await admin.query('commit');
@@ -92,6 +98,18 @@ try{
  async function approve(c,request){return (await c.query('select public.decide_inventory_count($1,$2,$3,$4,$5) result',[ids.org,pendingCount,request,'approve','Concurrent owner approval fixture'])).rows[0].result;}
  await a.query('begin');await approve(a,decisionId);await b.query('begin');const decisionRetry=approve(b,decisionId);await waitForLock();await a.query('commit');assert.equal((await decisionRetry).replayed,true);await b.query('commit');assert.equal(await balance('blank_variant'),1);
  console.log('PASS concurrent owner approval retry: count posts once');
+ // POS-01 races the complete invoice/payment/stock transaction, not only ledger writes.
+ await identity(a,'owner');await identity(b,'owner');await receive(admin,{quantity:2,cost:123});
+ async function checkout(c,sale,quantity=1,price=100,version=1){return (await c.query('select public.finalize_checkout($1,$2,$3,$4::jsonb,0,$5,$6,$7,$5,$5,$5) result',[ids.org,ids.branch,sale,JSON.stringify([{variantId:ids.blank_variant,quantity,expectedPricePaisa:price,expectedVersion:version}]),'','cash',quantity*price])).rows[0].result;}
+ const sameSale=randomUUID();await a.query('begin');await checkout(a,sameSale);await b.query('begin');const sameSaleRetry=checkout(b,sameSale);await waitForLock();await a.query('commit');assert.equal((await sameSaleRetry).replayed,true);await b.query('commit');
+ assert.equal(Number((await admin.query('select count(*) n from public.sale_payments where sale_id=$1',[sameSale])).rows[0].n),1);assert.equal(await balance('blank_variant'),2);
+ console.log('PASS concurrent checkout retry: one invoice, payment, deduction and cost snapshot');
+ const winner=randomUUID(),loserSale=randomUUID();await a.query('begin');await checkout(a,winner,2);await b.query('begin');const soldOut=checkout(b,loserSale,2).then(()=>({ok:true}),e=>({code:e.code}));await waitForLock();await a.query('commit');assert.equal((await soldOut).code,'23514');await b.query('rollback');assert.equal(await balance('blank_variant'),0);assert.equal(Number((await admin.query('select count(*) n from public.sales where id=$1',[loserSale])).rows[0].n),0);assert.equal(Number((await admin.query('select count(*) n from public.sale_payments where sale_id=$1',[loserSale])).rows[0].n),0);
+ console.log('PASS competing complete checkouts: last units sold once; losing invoice/payment rolled back');
+ await receive(admin,{quantity:2,cost:123});await a.query('begin');await a.query('select public.save_catalog_variant($1,$2,$3,1,$4,$5,$5,$5,101,0,true,$6)',[ids.org,ids.blank_style,ids.blank_variant,'','','Concurrent price change fixture']);await b.query('begin');const stalePrice=checkout(b,randomUUID()).then(()=>({ok:true}),e=>({code:e.code}));await waitForLock();await a.query('commit');assert.equal((await stalePrice).code,'23514');await b.query('rollback');
+ console.log('PASS catalog price changed during checkout wait: stale cart rejected');
+ await admin.query('insert into public.branch_grants(organization_id,user_id,branch_id) values($1,$2,$3)',[ids.org,ids.cashier,ids.branch]);await identity(b,'cashier');await a.query('begin');await a.query('select id from public.organizations where id=$1 for update',[ids.org]);await a.query('delete from public.branch_grants where organization_id=$1 and user_id=$2',[ids.org,ids.cashier]);await b.query('begin');const deniedCheckout=checkout(b,randomUUID(),1,101,2).then(()=>({ok:true}),e=>({code:e.code}));await waitForLock();await a.query('commit');assert.equal((await deniedCheckout).code,'42501');await b.query('rollback');
+ console.log('PASS cashier grant revoked during checkout wait: queued sale denied');
  console.log('PASS isolated PostgreSQL migration, regression and concurrency checks');
 }finally{
  await Promise.allSettled(clients.map(c=>c.end()));await runtime.stop();await fs.rm(root,{recursive:true,force:true});

@@ -1,0 +1,102 @@
+-- Synthetic rollback-only INV-01 acceptance fixtures. No passwords or real stock are created.
+begin;
+create temporary table cat_ids(key text primary key,value uuid not null);grant all on cat_ids to authenticated,anon;
+insert into cat_ids values('owner',gen_random_uuid()),('owner_two',gen_random_uuid()),('manager',gen_random_uuid()),('cashier',gen_random_uuid()),('worker',gen_random_uuid()),('style',gen_random_uuid()),('variant_a',gen_random_uuid()),('variant_b',gen_random_uuid()),('blank_style',gen_random_uuid()),('blank_variant',gen_random_uuid());
+insert into auth.users(id,email,email_confirmed_at,aud,role) select value,'catalog-fixture-'||value::text||'@example.invalid',now(),'authenticated','authenticated' from cat_ids where key in ('owner','owner_two','manager','cashier','worker');
+set local role authenticated;
+select set_config('request.jwt.claim.sub',(select value::text from cat_ids where key='owner'),true);
+insert into cat_ids values('org',public.bootstrap_organization('Catalog fixture','Main','Asia/Karachi'));
+insert into cat_ids select 'branch',id from public.branches where organization_id=(select value from cat_ids where key='org');
+select set_config('request.jwt.claim.sub',(select value::text from cat_ids where key='owner_two'),true);
+insert into cat_ids values('org_two',public.bootstrap_organization('Other catalog fixture','Other','Asia/Karachi'));
+reset role;
+update public.subscriptions set state='active',expires_at=now()+interval '1 day' where organization_id in(select value from cat_ids where key in ('org','org_two'));
+insert into cat_ids values('branch_two',gen_random_uuid());
+insert into public.branches(id,organization_id,name) values((select value from cat_ids where key='branch_two'),(select value from cat_ids where key='org'),'Unassigned branch');
+insert into public.memberships(organization_id,user_id,role) select (select value from cat_ids where key='org'),value,key from cat_ids where key in ('manager','cashier') union all select (select value from cat_ids where key='org'),value,'employee' from cat_ids where key='worker';
+insert into public.branch_grants(organization_id,user_id,branch_id) select (select value from cat_ids where key='org'),value,(select value from cat_ids where key='branch') from cat_ids where key in ('manager','cashier','worker');
+set local role authenticated;
+select set_config('request.jwt.claim.sub',(select value::text from cat_ids where key='owner'),true);
+select public.save_catalog_style((select value from cat_ids where key='org'),(select value from cat_ids where key='style'),0,'Linen Shirt','Apparel',true,'Create fixture product');
+select public.save_catalog_variant((select value from cat_ids where key='org'),(select value from cat_ids where key='style'),(select value from cat_ids where key='variant_a'),0,'shirt-s','001001','S','Blue',250050,100025,true,'Create small blue variant');
+select public.save_catalog_variant((select value from cat_ids where key='org'),(select value from cat_ids where key='style'),(select value from cat_ids where key='variant_b'),0,'shirt-m','001002','M','Blue',260000,110000,true,'Create medium blue variant');
+-- Exact retries must not duplicate records or audit entries.
+select public.save_catalog_style((select value from cat_ids where key='org'),(select value from cat_ids where key='style'),0,'Linen Shirt','Apparel',true,'Create fixture product');
+select public.save_catalog_variant((select value from cat_ids where key='org'),(select value from cat_ids where key='style'),(select value from cat_ids where key='variant_a'),0,'shirt-s','001001','S','Blue',250050,100025,true,'Create small blue variant');
+select public.save_catalog_style((select value from cat_ids where key='org'),(select value from cat_ids where key='blank_style'),0,'Standard Item','',true,'Create standard fixture');
+select public.save_catalog_variant((select value from cat_ids where key='org'),(select value from cat_ids where key='blank_style'),(select value from cat_ids where key='blank_variant'),0,'','','','',100,0,true,'Create standard variant');
+
+insert into cat_ids values('sale',gen_random_uuid()),('cashier_sale',gen_random_uuid()),('failed_sale',gen_random_uuid());
+select public.post_purchase_receipt((select value from cat_ids where key='org'),(select value from cat_ids where key='branch'),gen_random_uuid(),'Checkout supplier','INITIAL',jsonb_build_array(jsonb_build_object('variantId',(select value from cat_ids where key='variant_a'),'quantity',3,'unitCostPaisa',10001),jsonb_build_object('variantId',(select value from cat_ids where key='variant_b'),'quantity',2,'unitCostPaisa',20002)),'Initial checkout goods');
+select public.finalize_checkout((select value from cat_ids where key='org'),(select value from cat_ids where key='branch'),(select value from cat_ids where key='sale'),jsonb_build_array(jsonb_build_object('variantId',(select value from cat_ids where key='variant_a'),'quantity',1,'expectedPricePaisa',250050,'expectedVersion',1),jsonb_build_object('variantId',(select value from cat_ids where key='variant_b'),'quantity',1,'expectedPricePaisa',260000,'expectedVersion',1)),1,'Authorized fixture discount','cash',600000,'TILL-001','Synthetic buyer','BUY-001');
+select public.finalize_checkout((select value from cat_ids where key='org'),(select value from cat_ids where key='branch'),(select value from cat_ids where key='sale'),jsonb_build_array(jsonb_build_object('variantId',(select value from cat_ids where key='variant_b'),'quantity',1,'expectedPricePaisa',260000,'expectedVersion',1),jsonb_build_object('variantId',(select value from cat_ids where key='variant_a'),'quantity',1,'expectedPricePaisa',250050,'expectedVersion',1)),1,'Authorized fixture discount','cash',600000,'TILL-001','Synthetic buyer','BUY-001');
+do $$declare o uuid:=(select value from cat_ids where key='org');b uuid:=(select value from cat_ids where key='branch');s uuid:=(select value from cat_ids where key='sale');r jsonb;begin
+ r:=public.checkout_receipt(o,s);
+ if r->>'totalPaisa'<>'510049' or r->'payment'->>'changePaisa'<>'89951' or r->>'costPaisa'<>'30003' or r->>'invoice'<>'RT-00000001' then raise exception 'FAIL receipt totals %',r;end if;
+ if (select count(*) from public.sales where organization_id=o)<>1 or (select count(*) from public.sale_payments where organization_id=o)<>1 or (select count(*) from public.stock_documents where organization_id=o and kind='sale')<>1 then raise exception 'FAIL repeated invoice/payment/stock';end if;
+ if (select sum(line_discount_paisa) from public.sale_lines where sale_id=s)<>1 or (select sum(line_total_paisa) from public.sale_lines where sale_id=s)<>510049 then raise exception 'FAIL discount allocation';end if;
+ r:=public.checkout_items(o,b,'001001',1,true);if (r->>'total')::integer<>1 or r->'rows'->0 ? 'costPaisa' then raise exception 'FAIL barcode search/cost';end if;
+end$$;
+select set_config('request.jwt.claim.sub',(select value::text from cat_ids where key='cashier'),true);
+do $$declare o uuid:=(select value from cat_ids where key='org');b uuid:=(select value from cat_ids where key='branch');a uuid:=(select value from cat_ids where key='variant_a');items jsonb;r jsonb;begin
+ items:=jsonb_build_array(jsonb_build_object('variantId',a,'quantity',1,'expectedPricePaisa',250050,'expectedVersion',1));
+ begin perform public.finalize_checkout(o,b,gen_random_uuid(),items,1,'Unauthorized discount fixture','cash',250049,'','','');raise exception 'FAIL cashier discounted';exception when insufficient_privilege then null;end;
+ begin perform public.finalize_checkout(o,(select value from cat_ids where key='branch_two'),gen_random_uuid(),items,0,'','cash',250050,'','','');raise exception 'FAIL unassigned checkout';exception when insufficient_privilege then null;end;
+ begin perform public.finalize_checkout(o,b,(select value from cat_ids where key='sale'),items,0,'','cash',250050,'','','');raise exception 'FAIL other actor retry';exception when check_violation then null;end;
+ perform public.finalize_checkout(o,b,(select value from cat_ids where key='cashier_sale'),items,0,'','card',250050,'TERMINAL-OK','','');
+ r:=public.checkout_receipt(o,(select value from cat_ids where key='cashier_sale'));
+ if r ? 'costPaisa' or r->'lines'->0 ? 'costPaisa' or r->'lines'->0 ? 'estimatedCost' then raise exception 'FAIL cashier receipt cost';end if;
+ begin perform 1 from inventory_private.sale_costs;raise exception 'FAIL cashier private cost';exception when insufficient_privilege then null;end;
+ begin insert into public.sale_payments values(gen_random_uuid(),o,(select value from cat_ids where key='cashier_sale'),'cash',1,1,0,'',now());raise exception 'FAIL direct payment write';exception when insufficient_privilege then null;end;
+end$$;
+select set_config('request.jwt.claim.sub',(select value::text from cat_ids where key='owner'),true);
+do $$declare o uuid:=(select value from cat_ids where key='org');b uuid:=(select value from cat_ids where key='branch');a uuid:=(select value from cat_ids where key='variant_a');v uuid:=(select value from cat_ids where key='variant_b');items jsonb;begin
+ items:=jsonb_build_array(jsonb_build_object('variantId',a,'quantity',1,'expectedPricePaisa',250050,'expectedVersion',1));
+ begin perform public.finalize_checkout(o,b,gen_random_uuid(),items,0,'','cash',1,'','','');raise exception 'FAIL insufficient tender';exception when invalid_parameter_value then null;end;
+ begin perform public.finalize_checkout(o,b,gen_random_uuid(),items,0,'','bank_transfer',250051,'','','');raise exception 'FAIL noncash overpayment';exception when invalid_parameter_value then null;end;
+ begin perform public.finalize_checkout(o,b,gen_random_uuid(),items,250051,'Excess discount fixture','cash',0,'','','');raise exception 'FAIL excessive discount';exception when invalid_parameter_value then null;end;
+ begin perform public.finalize_checkout(o,b,gen_random_uuid(),items||items,0,'','cash',500100,'','','');raise exception 'FAIL duplicate variants';exception when invalid_parameter_value then null;end;
+ begin perform public.finalize_checkout(o,b,(select value from cat_ids where key='failed_sale'),items||jsonb_build_array(jsonb_build_object('variantId',v,'quantity',2,'expectedPricePaisa',260000,'expectedVersion',1)),0,'','cash',770050,'','','');raise exception 'FAIL multi line oversell';exception when check_violation then null;end;
+ if exists(select 1 from public.sales where id=(select value from cat_ids where key='failed_sale')) or (public.stock_variant(o,b,a)->>'quantity')::integer<>1 then raise exception 'FAIL partial checkout survived';end if;
+ begin update public.sales set total_paisa=1 where id=(select value from cat_ids where key='sale');raise exception 'FAIL mutable invoice';exception when insufficient_privilege then null;end;
+end$$;
+select set_config('request.jwt.claim.sub',(select value::text from cat_ids where key='manager'),true);
+select public.finalize_checkout((select value from cat_ids where key='org'),(select value from cat_ids where key='branch'),gen_random_uuid(),jsonb_build_array(jsonb_build_object('variantId',(select value from cat_ids where key='variant_a'),'quantity',1,'expectedPricePaisa',250050,'expectedVersion',1)),250050,'Manager full discount fixture','cash',0,'','','');
+select set_config('request.jwt.claim.sub',(select value::text from cat_ids where key='owner'),true);
+select public.save_catalog_variant((select value from cat_ids where key='org'),(select value from cat_ids where key='style'),(select value from cat_ids where key='variant_b'),1,'shirt-m','001002','M','Blue',270000,990000,true,'Changed later catalog price');
+do $$declare o uuid:=(select value from cat_ids where key='org');b uuid:=(select value from cat_ids where key='branch');r jsonb;begin
+ begin perform public.finalize_checkout(o,b,gen_random_uuid(),jsonb_build_array(jsonb_build_object('variantId',(select value from cat_ids where key='variant_b'),'quantity',1,'expectedPricePaisa',260000,'expectedVersion',1)),0,'','cash',260000,'','','');raise exception 'FAIL stale price accepted';exception when check_violation then null;end;
+ r:=public.checkout_receipt(o,(select value from cat_ids where key='sale'));if r->>'totalPaisa'<>'510049' or r->>'costPaisa'<>'30003' then raise exception 'FAIL repriced receipt';end if;
+end$$;
+select public.post_manual_stock((select value from cat_ids where key='org'),(select value from cat_ids where key='branch'),gen_random_uuid(),'opening',jsonb_build_array(jsonb_build_object('variantId',(select value from cat_ids where key='blank_variant'),'quantity',21,'expectedQuantity',0)),'Estimated checkout stock');
+do $$declare o uuid:=(select value from cat_ids where key='org');b uuid:=(select value from cat_ids where key='branch');r jsonb;s uuid;begin
+ for n in 1..21 loop s:=gen_random_uuid();perform public.finalize_checkout(o,b,s,jsonb_build_array(jsonb_build_object('variantId',(select value from cat_ids where key='blank_variant'),'quantity',1,'expectedPricePaisa',100,'expectedVersion',1)),0,'','cash',100,'','Pagination customer','');end loop;
+ r:=public.checkout_receipt(o,s);if not(r->'lines'->0->>'estimatedCost')::boolean then raise exception 'FAIL depleted estimated provenance';end if;
+ r:=public.checkout_history(o,b,'Pagination customer',1);if (r->>'total')::integer<>21 or jsonb_array_length(r->'rows')<>20 then raise exception 'FAIL history page one';end if;
+ r:=public.checkout_history(o,b,'Pagination customer',2);if jsonb_array_length(r->'rows')<>1 then raise exception 'FAIL history page two';end if;
+end$$;
+reset role;
+update public.subscriptions set expires_at=now()-interval '1 day' where organization_id=(select value from cat_ids where key='org');
+set local role authenticated;
+do $$begin perform public.finalize_checkout((select value from cat_ids where key='org'),(select value from cat_ids where key='branch'),gen_random_uuid(),jsonb_build_array(jsonb_build_object('variantId',(select value from cat_ids where key='blank_variant'),'quantity',1,'expectedPricePaisa',100,'expectedVersion',1)),0,'','cash',100,'','','');raise exception 'FAIL expired checkout';exception when insufficient_privilege then null;end$$;
+reset role;
+update public.subscriptions set expires_at=now()+interval '1 day' where organization_id=(select value from cat_ids where key='org');
+update public.branches set archived_at=now() where id=(select value from cat_ids where key='branch');
+set local role authenticated;
+do $$begin
+ perform public.checkout_receipt((select value from cat_ids where key='org'),(select value from cat_ids where key='sale'));
+ begin perform public.finalize_checkout((select value from cat_ids where key='org'),(select value from cat_ids where key='branch'),gen_random_uuid(),jsonb_build_array(jsonb_build_object('variantId',(select value from cat_ids where key='variant_b'),'quantity',1,'expectedPricePaisa',270000,'expectedVersion',2)),0,'','cash',270000,'','','');raise exception 'FAIL archived checkout';exception when insufficient_privilege then null;end;
+end$$;
+reset role;
+update public.branches set archived_at=null where id=(select value from cat_ids where key='branch');
+update public.organizations set status='suspended' where id=(select value from cat_ids where key='org');
+set local role authenticated;
+do $$begin perform public.finalize_checkout((select value from cat_ids where key='org'),(select value from cat_ids where key='branch'),gen_random_uuid(),jsonb_build_array(jsonb_build_object('variantId',(select value from cat_ids where key='variant_b'),'quantity',1,'expectedPricePaisa',270000,'expectedVersion',2)),0,'','cash',270000,'','','');raise exception 'FAIL suspended checkout';exception when insufficient_privilege then null;end$$;
+select set_config('request.jwt.claim.sub',(select value::text from cat_ids where key='worker'),true);
+do $$begin perform public.checkout_items((select value from cat_ids where key='org'),(select value from cat_ids where key='branch'),'',1,false);raise exception 'FAIL employee checkout';exception when insufficient_privilege then null;end$$;
+select set_config('request.jwt.claim.sub',(select value::text from cat_ids where key='owner_two'),true);
+do $$begin perform public.checkout_receipt((select value from cat_ids where key='org'),(select value from cat_ids where key='sale'));raise exception 'FAIL tenant receipt';exception when insufficient_privilege then null;end$$;
+reset role;set local role anon;
+do $$begin perform public.checkout_history((select value from cat_ids where key='org'),(select value from cat_ids where key='branch'),'',1);raise exception 'FAIL anonymous history';exception when insufficient_privilege then null;end$$;
+reset role;rollback;
+select 'PASS checkout atomicity, retries, prices, discounts, costs, pagination and role isolation; fixtures rolled back' result;
