@@ -28,6 +28,7 @@ export async function GET(request:Request){
   r=await client.rpc('inventory_movement_report',{org:v.org,branch:v.branch,first_day:dates.data.from,last_day:dates.data.until,search_text:v.q,page_number:v.page,export_all:v.format==='csv'});
  }else r=await client.rpc('inventory_position',{org:v.org,branch:v.branch||null,search_text:v.q,low_only:v.low==='1',page_number:v.page,export_all:v.format==='csv'});
  if(r.error)return databaseError(r.error);
+ if(v.format==='csv'){const entitlement=await client.rpc('feature_access',{org:v.org});if(entitlement.error)return databaseError(entitlement.error);if(entitlement.data.exports!==true)return NextResponse.json({error:'Report downloads are paused by subscription entitlement.'},{status:403});}
  if(v.format==='json')return NextResponse.json(r.data,{headers:{'Cache-Control':'private, no-store'}});
  const ownership=await client.rpc('is_owner',{org:v.org});if(ownership.error)return databaseError(ownership.error);
  const csv=v.kind==='position'?positionCsv(r.data as PositionReport,ownership.data===true):movementCsv(r.data as MovementReport);

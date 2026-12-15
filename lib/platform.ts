@@ -1,0 +1,16 @@
+import {z} from 'zod';
+const uuid=z.uuid(),reason=z.string().trim().min(5).max(300),money=z.number().int().min(0).max(999999999999);
+export const featuresInput=z.object({attendance:z.boolean(),inventory:z.boolean(),pos:z.boolean(),exports:z.boolean()}).strict().refine(f=>!f.pos||f.inventory);
+export const platformInput=z.discriminatedUnion('operation',[
+ z.object({operation:z.literal('plan'),id:uuid,code:z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{2,30}$/),name:z.string().trim().min(2).max(80),price:money,periodDays:z.number().int().min(1).max(366),trialDays:z.number().int().min(0).max(90),graceDays:z.number().int().min(0).max(30),branchLimit:z.number().int().min(1).max(100),staffLimit:z.number().int().min(1).max(10000),features:featuresInput,reason}).strict(),
+ z.object({operation:z.literal('entitlements'),id:uuid,org:uuid,revision:z.number().int().min(0),branchLimit:z.number().int().min(1).max(100),staffLimit:z.number().int().min(1).max(10000),features:featuresInput,reason}).strict(),
+ z.object({operation:z.literal('status'),id:uuid,org:uuid,revision:z.number().int().min(0),suspended:z.boolean(),reason}).strict(),
+ z.object({operation:z.literal('subscription'),id:uuid,org:uuid,revision:z.number().int().min(0),action:z.enum(['trial','approve_payment','reject_payment','expire','suspend','resume']),plan:uuid.nullable(),claim:uuid.nullable(),reason}).strict(),
+ z.object({operation:z.literal('claim'),id:uuid,org:uuid,plan:uuid,periods:z.number().int().min(1).max(12),amount:money.refine(n=>n>0),provider:z.string().trim().min(2).max(60).regex(/^[a-zA-Z0-9 _-]+$/),reference:z.string().trim().min(3).max(100),paidOn:z.iso.date()}).strict(),
+ z.object({operation:z.literal('support'),id:uuid,org:uuid,ticket:uuid,action:z.enum(['create','reply','close','reopen','request_access','approve_access','reject_access','revoke_access']),message:z.string().trim().min(5).max(1000),invoice:uuid.nullable(),grant:uuid.nullable(),minutes:z.union([z.literal(15),z.literal(30)])}).strict(),
+ z.object({operation:z.literal('support_read'),grant:uuid,reason}).strict()
+]);
+export type PlatformAction=z.infer<typeof platformInput>;
+export type Plan={id:string;code:string;version:number;name:string;price_paisa:number;period_days:number;trial_days:number;grace_days:number;branch_limit:number;staff_limit:number;features:{attendance:boolean;inventory:boolean;pos:boolean;exports:boolean};available:boolean};
+export type Billing={organization:string;status:string;phase:string;revision:number;subscription:{state:string;expires_at:string;branch_limit:number;staff_limit:number};config:null|{plan_id:string;paid_until:string|null;grace_until:string|null;trial_used:boolean;features:Plan['features']};plan:Plan|null;claims:{id:string;plan_id:string;periods:number;amount_paisa:number;provider:string;reference:string;paid_on:string;decision:'approved'|'rejected'|null;decisionReason:string|null}[];claimTotal:number};
+export type SupportTicket={id:string;organization_id:string;organization:string;subject:string;message:string;invoice_id:string|null;created_at:string;events:{id:string;action:string;message:string;actor_id:string;posted_at:string}[];grants:{id:string;admin_id:string;reason:string;minutes:number;decision:'approved'|'rejected'|null;expires_at:string|null;revoked_at:string|null}[]};
