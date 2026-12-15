@@ -1,3 +1,4 @@
+import {boundedJson} from '@/lib/security';
 import {NextResponse} from 'next/server';
 import {z} from 'zod';
 import {authenticatedRequest,databaseError} from '@/lib/http';
@@ -5,7 +6,7 @@ import {verifiedSession} from '@/lib/supabase/server';
 import {transferInput} from '@/lib/transfers';
 export async function POST(request:Request){
  const s=await authenticatedRequest(request);if(s.error)return s.error;
- let parsed;try{if(Number(request.headers.get('content-length')||0)>12000)throw Error();const body=await request.text();if(body.length>12000)throw Error();parsed=transferInput.safeParse(JSON.parse(body));}catch{return NextResponse.json({error:'Invalid transfer request.'},{status:400});}
+ let parsed;try{parsed=transferInput.safeParse(await boundedJson(request,12000));}catch{return NextResponse.json({error:'Invalid transfer request.'},{status:400});}
  if(!parsed.success)return NextResponse.json({error:'Check branches, distinct items, whole quantities and reason.'},{status:400});
  const v=parsed.data;
  const r=v.operation==='create'?await s.client.rpc('create_inventory_transfer',{org:v.organizationId,transfer:v.transferId,source_branch:v.sourceId,destination_branch:v.destinationId,lines:v.lines,post_reason:v.reason}):await s.client.rpc('act_inventory_transfer',{org:v.organizationId,transfer:v.transferId,request_id:v.requestId,operation:v.operation,lines:v.lines,post_reason:v.reason});

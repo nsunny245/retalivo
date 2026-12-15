@@ -1,3 +1,4 @@
+import {boundedJson} from '@/lib/security';
 import {NextResponse} from 'next/server';
 import {z} from 'zod';
 import {authenticatedRequest,databaseError} from '@/lib/http';
@@ -6,7 +7,7 @@ import {historyFilters} from '@/lib/stock';
 import {inventoryInput,parseCountCsv,positionCsv,movementCsv,type PositionReport,type MovementReport} from '@/lib/inventory';
 export async function POST(request:Request){
  const s=await authenticatedRequest(request);if(s.error)return s.error;
- let p;try{if(Number(request.headers.get('content-length')||0)>40000)throw Error();const text=await request.text();if(text.length>40000)throw Error();p=inventoryInput.safeParse(JSON.parse(text));}catch{return NextResponse.json({error:'Invalid inventory request.'},{status:400});}
+ let p;try{p=inventoryInput.safeParse(await boundedJson(request,40000));}catch{return NextResponse.json({error:'Invalid inventory request.'},{status:400});}
  if(!p.success)return NextResponse.json({error:'Check inventory fields, quantities, snapshot references and reason.'},{status:400});
  const v=p.data;let r;
  if(v.operation==='preview'){

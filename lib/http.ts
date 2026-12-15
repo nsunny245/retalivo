@@ -1,3 +1,4 @@
+import {boundedJson} from './security';
 import { NextResponse } from 'next/server';
 import { sameOrigin } from './access';
 import { verifiedSession } from './supabase/server';
@@ -9,10 +10,7 @@ export async function authenticatedRequest(request: Request) {
   return { client, user, error: null };
 }
 export async function smallJson(request: Request) {
-  if (Number(request.headers.get('content-length') || 0) > 4096) throw Error('Request too large.');
-  const text = await request.text();
-  if (text.length > 4096) throw Error('Request too large.');
-  return JSON.parse(text);
+  return boundedJson(request);
 }
 export function databaseError(error: { code?: string; message: string }) {
   const expected = ['42501', '22023', '23505', '23514'].includes(error.code || '');

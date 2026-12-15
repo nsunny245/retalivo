@@ -169,6 +169,12 @@ try{
  console.log('PASS concurrent first trials: one grant, no duplicate duration');
  await a.query('begin');await a.query('select id from public.organizations where id=$1 for update',[ids.org]);await a.query('update platform_private.admins set enabled=false where user_id=$1',[founderId]);await b.query('begin');const revokedFounder=b.query('select public.set_tenant_status($1,$2,2,true,$3)',[ids.org,randomUUID(),'Queued founder revocation fixture']).then(()=>({ok:true}),e=>({code:e.code}));await waitForLock();await a.query('commit');assert.equal((await revokedFounder).code,'42501');await b.query('rollback');
  console.log('PASS founder revoked during lock wait: queued tenant mutation denied');
+ // Exactly one remaining lead slot must be claimed by competing server requests.
+ await admin.query("delete from security_private.request_limits where scope='lead' and subject_hash=repeat('c',64)");
+ for(let i=0;i<4;i++)await admin.query("select public.consume_request_limit(repeat('c',64),'lead')");
+ await a.query('begin');await a.query("select public.consume_request_limit(repeat('c',64),'lead')");
+ await b.query('begin');const throttled=b.query("select public.consume_request_limit(repeat('c',64),'lead') r");await waitForLock();await a.query('commit');assert.equal((await throttled).rows[0].r.allowed,false);await b.query('commit');
+ console.log('PASS shared request limit under contention: final slot consumed once');
  console.log('PASS isolated PostgreSQL migration, regression and concurrency checks');
 }finally{
  await Promise.allSettled(clients.map(c=>c.end()));await runtime.stop();await fs.rm(root,{recursive:true,force:true});
