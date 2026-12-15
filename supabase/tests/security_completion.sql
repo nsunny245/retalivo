@@ -1,12 +1,12 @@
 begin;
 do $$declare row record;r jsonb;begin
  -- New and existing application tables must retain RLS, including private schemas.
- for row in select n.nspname,c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','hr_private','attendance_private','inventory_private','pos_private','finance_private','platform_private','security_private') and c.relkind in ('r','p') and not c.relrowsecurity loop
+ for row in select n.nspname,c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','hr_private','attendance_private','inventory_private','pos_private','finance_private','platform_private','security_private','operations_private') and c.relkind in ('r','p') and not c.relrowsecurity loop
   raise exception 'FAIL RLS missing on %.%',row.nspname,row.relname;
  end loop;
  if has_function_privilege('anon','public.consume_request_limit(text,text)','execute') or has_function_privilege('authenticated','public.consume_request_limit(text,text)','execute') then raise exception 'FAIL limiter exposed to browser credentials';end if;
  if has_schema_privilege('authenticated','security_private','usage') or has_table_privilege('authenticated','security_private.request_limits','select,insert,update,delete') then raise exception 'FAIL limiter private data exposed';end if;
- for row in select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','hr_private','attendance_private','inventory_private','pos_private','finance_private','platform_private','security_private') and p.prosecdef and not (coalesce(p.proconfig,'{}') @> array['search_path=""'] or coalesce(p.proconfig,'{}') @> array['search_path=pg_catalog']) loop
+ for row in select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','hr_private','attendance_private','inventory_private','pos_private','finance_private','platform_private','security_private','operations_private') and p.prosecdef and not (coalesce(p.proconfig,'{}') @> array['search_path=""'] or coalesce(p.proconfig,'{}') @> array['search_path=pg_catalog']) loop
   raise exception 'FAIL unsafe definer search_path: %',row.proname;
  end loop;
 end$$;

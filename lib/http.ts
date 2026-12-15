@@ -1,3 +1,5 @@
+import {after} from 'next/server';
+import {reportFault} from './operations-server';
 import {boundedJson} from './security';
 import { NextResponse } from 'next/server';
 import { sameOrigin } from './access';
@@ -14,5 +16,6 @@ export async function smallJson(request: Request) {
 }
 export function databaseError(error: { code?: string; message: string }) {
   const expected = ['42501', '22023', '23505', '23514'].includes(error.code || '');
+  if (!expected) after(() => reportFault('database'));
   return NextResponse.json({ error: expected ? error.message : 'The request could not be completed. Please try again.' }, { status: error.code === '42501' ? 403 : expected ? 400 : 503 });
 }

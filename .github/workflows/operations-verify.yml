@@ -1,0 +1,49 @@
+name: Operations recovery verification
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '37 3 * * 1'
+permissions:
+  contents: read
+concurrency:
+  group: operations-recovery
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PG_DUMP_BIN: /usr/lib/postgresql/17/bin/pg_dump
+      PG_RESTORE_BIN: /usr/lib/postgresql/17/bin/pg_restore
+      PSQL_BIN: /usr/lib/postgresql/17/bin/psql
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node scripts/operations/test-archive.mjs
+      - name: Install disposable PostgreSQL runtime
+        run: npm install --prefix "$RUNNER_TEMP/retalivo-pgverify" --no-audit --no-fund embedded-postgres@17.6.0-beta.15
+      - name: Install PostgreSQL 17 clients from the official signed repository
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl --fail --silent --show-error https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          echo 'deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main' | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends postgresql-client-17
+      - name: Check PostgreSQL 17 client tools
+        run: |
+          "$PG_DUMP_BIN" --version
+          "$PG_RESTORE_BIN" --version
+          "$PSQL_BIN" --version
+      - name: Restore synthetic data and rerun all database suites
+        env:
+          OPS_RESTORE_DRILL: '1'
+        run: STOCK_TEST_RUNTIME="$RUNNER_TEMP/retalivo-pgverify" node scripts/test-stock-postgres.mjs
