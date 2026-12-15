@@ -1,0 +1,35 @@
+{
+  "kind": "production_read_only_observation",
+  "at": "2026-12-15T19:32:59.057Z",
+  "authenticatedCoverage": "not_run_no_active_session_supplied",
+  "results": [
+    {
+      "name": "health_public",
+      "classification": "public_observation_not_pilot_acceptance",
+      "firstSampleMs": 2416.418961,
+      "region": "sin1::hnd1",
+      "requests": 20,
+      "successes": 20,
+      "failures": 0,
+      "p50Ms": 441.45566000000053,
+      "p95Ms": 876.2810760000002,
+      "maxMs": 1177.1895160000004,
+      "budgetMs": 500,
+      "passed": false
+    },
+    {
+      "name": "sign_in_public",
+      "classification": "public_observation_not_pilot_acceptance",
+      "firstSampleMs": 247.36871900000187,
+      "region": "sin1::hnd1",
+      "requests": 12,
+      "successes": 12,
+      "failures": 0,
+      "p50Ms": 233.97301399999924,
+      "p95Ms": 302.73385100000087,
+      "maxMs": 302.73385100000087,
+      "budgetMs": 500,
+      "passed": true
+    }
+  ]
+}

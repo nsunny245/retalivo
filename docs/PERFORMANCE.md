@@ -77,3 +77,18 @@ An authorized operator can separately provide a mode-0600 session JSON file **ou
 The controlled pilot meets the proposed 500 ms read target for the stated fixtures. An actual authenticated production pilot, sustained load, cold-start sampling across regions, mobile bandwidth/packet-loss behavior and larger 20-organization growth profile remain explicit acceptance extensions. No public marketing performance promise is added. SMTP, founder grant/MFA, commercial activation and production backup scheduling remain at their previous status.
 
 References: [Vercel function regions](https://vercel.com/docs/functions/configuring-functions/region), [Vercel region codes](https://vercel.com/docs/regions), [Supabase query optimization](https://supabase.com/docs/guides/database/query-optimization).
+
+## Production deployment and CI evidence
+
+Supabase migration **0024 / performance_indexes** is recorded. Readiness remained true and the applied index/privacy acceptance check passed with fixtures rolled back. Vercel deployed commit **0bc9b5d** successfully. Production response routing changed from **sin1::iad1** to **sin1::hnd1**. The local sampler's caller observed Singapore ingress; these are not representative measurements for every user's geography.
+
+| Bounded public observation | Before p50 / p95 | After p50 / p95 | After failures |
+| --- | ---: | ---: | ---: |
+| Health (20 measured reads) | 787 / 1,554 ms | 441 / 876 ms | 0 |
+| Sign-in (12 measured reads) | 395 / 676 ms | 234 / 303 ms | 0 |
+
+The first post-deployment health observation was 2,416 ms; it is retained separately as firstSampleMs and does not establish a guaranteed cold start. Health p95 still exceeds 500 ms. Its endpoint includes the shared limiter and a readiness database probe; it is a public observation, not the authenticated ordinary-read acceptance workload. The data supports a reduction in this sample, not a global SLA or a guarantee that production tenant p95 is below 500 ms. No repeat-until-pass sampling or discarded failure/outlier was used.
+
+Live authentication/origin and CSP/no-store checks passed after the Proxy change. GitHub's **Pilot performance verification run 49628277897**, **Operations recovery verification run 49628277880**, and **Production availability run 49628277869** all completed successfully. The performance workflow enforces zero failures and the <500 ms controlled read target against its expanded synthetic fixture. The recovery workflow reran all 21 suites on restored data.
+
+Saved reports: `live-before.json`, `live-after.json`, `database-before.json`, `database-after.json`, `pilot-http.json` and `pilot-extended.json` under `docs/performance/`. Live authenticated pilot traffic, production hardware/load effects and a longer observation window remain required to close the production acceptance gate. SMTP/domain and production backup scheduling remain deferred by the operator's earlier instructions.
