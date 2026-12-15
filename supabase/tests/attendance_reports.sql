@@ -106,6 +106,12 @@ do $$declare o uuid:=(select value from rq_ids where key='org');d date:=(select 
  select coalesce(sum((x->>'recordedMinutes')::numeric),0),count(*)filter(where x->>'status'='approved_leave'),count(*)filter(where x->>'status' in ('missing_checkout','checked_in','timezone_review','unmatched','leave_conflict')) into minutes,leaves,open_rows from jsonb_array_elements(a->'rows')x;
  if (r#>>'{attendance,recordedMinutes}')::numeric<>minutes or (r#>>'{attendance,leaveDays}')::integer<>leaves or(r#>>'{attendance,unresolved}')::integer<>open_rows then raise exception 'FAIL dashboard effective attendance agreement %',r;end if;
 end$$;
+-- REP-02 full exports use the same approved effective attendance and complete totals.
+do $$declare o uuid:=(select value from rq_ids where key='org');d date:=(select value from rq_days where key='day');a jsonb;r jsonb;minutes numeric;begin
+ a:=public.attendance_report(o,null,null,d,d);r:=public.operational_report(o,null,'attendance',d,d);
+ select coalesce(sum((x->>'recordedMinutes')::numeric),0) into minutes from jsonb_array_elements(a->'rows')x;
+ if jsonb_array_length(r->'rows')<>jsonb_array_length(a->'rows') or (r#>>'{totals,recordedMinutes}')::numeric<>minutes then raise exception 'FAIL export effective attendance agreement %',r;end if;
+end$$;
 reset role;
 rollback;
 select 'PASS ATT-04 date/employee/branch filters, effective correction totals, no inferred checkout, cutoff absence, tenant/role denial and expired reads; fixtures rolled back' as result;
