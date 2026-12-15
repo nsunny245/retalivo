@@ -7,6 +7,7 @@ if(!BACKUP_OUTPUT.endsWith('.retalivo-backup'))throw Error('Use the .retalivo-ba
 const output=path.resolve(BACKUP_OUTPUT),partial=output+'.part';
 try{await fs.access(output);throw Error('Output already exists; choose a fresh timestamped name.');}catch(e){if(e.code!=='ENOENT')throw e;}
 const dump=spawn(PG_DUMP_BIN,['--format=custom','--compress=0','--no-owner','--no-password'],{stdio:['ignore','pipe','ignore']});
+dump.stdout.on('error',()=>{}); // Pipeline still receives the stored stream error; avoid a pre-attachment unhandled event.
 const completion=once(dump,'close').then(([code])=>code,()=>-1);
 dump.on('error',()=>dump.stdout.destroy(Error('Export client unavailable.')));
 try{
