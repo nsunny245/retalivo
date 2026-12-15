@@ -1,0 +1,135 @@
+{
+  "kind": "disposable_database_pilot",
+  "at": "2026-12-15T19:26:21.914Z",
+  "profile": {
+    "shops": 5,
+    "branches": 10,
+    "variants": 5000,
+    "invoices": 15000,
+    "saleLines": 30000,
+    "stockMovements": 40000,
+    "concurrentClients": 5,
+    "warmRequestsPerScenario": 100,
+    "employees": 125,
+    "attendanceSessions": 3750,
+    "creditInvoices": 500,
+    "dashboardRangeDays": 7
+  },
+  "results": [
+    {
+      "name": "checkout",
+      "firstSampleMs": 8.886007999999492,
+      "firstSampleError": null,
+      "requests": 100,
+      "successes": 100,
+      "failures": 0,
+      "p50Ms": 2.6811319999997067,
+      "p95Ms": 3.1479600000002392,
+      "maxMs": 10.910029999999097,
+      "budgetMs": 500,
+      "passed": true
+    },
+    {
+      "name": "barcode",
+      "firstSampleMs": 1.6340669999990496,
+      "firstSampleError": null,
+      "requests": 100,
+      "successes": 100,
+      "failures": 0,
+      "p50Ms": 1.5756579999997484,
+      "p95Ms": 2.386739999999918,
+      "maxMs": 2.779803000001266,
+      "budgetMs": 500,
+      "passed": true
+    },
+    {
+      "name": "catalog",
+      "firstSampleMs": 2.7883380000002944,
+      "firstSampleError": null,
+      "requests": 100,
+      "successes": 100,
+      "failures": 0,
+      "p50Ms": 1.9978960000007646,
+      "p95Ms": 2.812381000001551,
+      "maxMs": 3.3134179999997286,
+      "budgetMs": 500,
+      "passed": true
+    },
+    {
+      "name": "stock",
+      "firstSampleMs": 2.877861999999368,
+      "firstSampleError": null,
+      "requests": 100,
+      "successes": 100,
+      "failures": 0,
+      "p50Ms": 2.650376999999935,
+      "p95Ms": 3.1682629999995697,
+      "maxMs": 4.0309309999993275,
+      "budgetMs": 500,
+      "passed": true
+    },
+    {
+      "name": "dashboard",
+      "firstSampleMs": 57.28867600000012,
+      "firstSampleError": null,
+      "requests": 100,
+      "successes": 100,
+      "failures": 0,
+      "p50Ms": 41.318303000000014,
+      "p95Ms": 45.14199499999995,
+      "maxMs": 64.65382900000077,
+      "budgetMs": 500,
+      "passed": true
+    }
+  ],
+  "http": [
+    {
+      "mode": "optimized",
+      "compiler": "webpack_production",
+      "transport": "loopback_fixture_with_real_sql_and_session_verification",
+      "providerDelayPerCallMs": 40,
+      "results": [
+        {
+          "name": "checkout",
+          "authCalls": 100,
+          "rpcCalls": 200,
+          "requests": 100,
+          "successes": 100,
+          "failures": 0,
+          "p50Ms": 145.91971200000262,
+          "p95Ms": 161.12139800000296,
+          "maxMs": 200.67014299999573,
+          "budgetMs": 500,
+          "passed": true
+        },
+        {
+          "name": "dashboard",
+          "authCalls": 100,
+          "rpcCalls": 200,
+          "requests": 100,
+          "successes": 100,
+          "failures": 0,
+          "p50Ms": 195.39213000000018,
+          "p95Ms": 200.7592250000016,
+          "maxMs": 257.7639399999971,
+          "budgetMs": 500,
+          "passed": true
+        }
+      ],
+      "crossTenantDenied": true,
+      "slowNetwork": {
+        "providerDelayPerCallMs": 600,
+        "delayedReadMs": 1820.9768169999952,
+        "committedWriteResponseLost": true,
+        "sameIntentRetryPostedOnce": true,
+        "concurrentHttpSales": {
+          "requests": 20,
+          "available": 3,
+          "succeeded": 3,
+          "insufficient": 17,
+          "remaining": 0
+        }
+      }
+    }
+  ]
+}

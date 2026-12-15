@@ -175,6 +175,7 @@ try{
  await a.query('begin');await a.query("select public.consume_request_limit(repeat('c',64),'lead')");
  await b.query('begin');const throttled=b.query("select public.consume_request_limit(repeat('c',64),'lead') r");await waitForLock();await a.query('commit');assert.equal((await throttled).rows[0].r.allowed,false);await b.query('commit');
  console.log('PASS shared request limit under contention: final slot consumed once');
+ if(process.env.PERF_TEST==='1'){const {runPilot}=await import('./performance/pilot.mjs');await runPilot({admin,runtime,port});}
  if(process.env.OPS_RESTORE_DRILL==='1'){const {runRestoreDrill}=await import('./operations/test-restore.mjs');await runRestoreDrill({admin,runtime,port});}
  console.log('PASS isolated PostgreSQL migration, regression and concurrency checks');
 }finally{

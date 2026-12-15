@@ -1,0 +1,81 @@
+{
+  "kind": "disposable_database_pilot",
+  "at": "2026-12-15T19:20:17.320Z",
+  "profile": {
+    "shops": 5,
+    "branches": 10,
+    "variants": 5000,
+    "invoices": 15000,
+    "saleLines": 30000,
+    "stockMovements": 40000,
+    "concurrentClients": 5,
+    "warmRequestsPerScenario": 100
+  },
+  "results": [
+    {
+      "name": "checkout",
+      "firstSampleMs": 9.933380999998917,
+      "firstSampleError": null,
+      "requests": 100,
+      "successes": 100,
+      "failures": 0,
+      "p50Ms": 2.373149999999441,
+      "p95Ms": 3.5203439999986585,
+      "maxMs": 10.926594000000478,
+      "budgetMs": 500,
+      "passed": true
+    },
+    {
+      "name": "barcode",
+      "firstSampleMs": 1.6668689999987691,
+      "firstSampleError": null,
+      "requests": 100,
+      "successes": 100,
+      "failures": 0,
+      "p50Ms": 1.4852670000000217,
+      "p95Ms": 2.217268000000331,
+      "maxMs": 2.74330000000009,
+      "budgetMs": 500,
+      "passed": true
+    },
+    {
+      "name": "catalog",
+      "firstSampleMs": 3.1521240000001853,
+      "firstSampleError": null,
+      "requests": 100,
+      "successes": 100,
+      "failures": 0,
+      "p50Ms": 1.9049740000009479,
+      "p95Ms": 3.046505000000252,
+      "maxMs": 3.3740660000003118,
+      "budgetMs": 500,
+      "passed": true
+    },
+    {
+      "name": "stock",
+      "firstSampleMs": 3.107421999999133,
+      "firstSampleError": null,
+      "requests": 100,
+      "successes": 100,
+      "failures": 0,
+      "p50Ms": 2.7185969999991357,
+      "p95Ms": 3.2294590000001335,
+      "maxMs": 3.7377290000003995,
+      "budgetMs": 500,
+      "passed": true
+    },
+    {
+      "name": "dashboard",
+      "firstSampleMs": 277.72815100000116,
+      "firstSampleError": null,
+      "requests": 100,
+      "successes": 100,
+      "failures": 0,
+      "p50Ms": 351.2547859999995,
+      "p95Ms": 372.3146960000013,
+      "maxMs": 378.5607310000014,
+      "budgetMs": 500,
+      "passed": true
+    }
+  ]
+}

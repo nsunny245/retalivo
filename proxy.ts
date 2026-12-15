@@ -20,7 +20,9 @@ export async function proxy(request: NextRequest) {
   let response = NextResponse.next({request:{headers:request.headers}});
   const config = supabaseConfig();
   const path = request.nextUrl.pathname;
-  if (config && (path.startsWith('/app') || path.startsWith('/founder') || path.startsWith('/api/') || path.startsWith('/auth/') || path === '/update-password')) {
+  // API handlers verify/refresh their own session in writable Route Handlers.
+  // Proxy still refreshes cookies for Server Components, where they are read-only.
+  if (config && (path.startsWith('/app') || path.startsWith('/founder') || path.startsWith('/auth/') || path === '/update-password')) {
     const client = createServerClient(config.url, config.key, { cookieOptions:sessionCookieOptions, cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(values) {

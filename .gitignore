@@ -15,3 +15,5 @@ docs/supabase-integration-verified.png
 .ops/
 *.retalivo-backup
 *.retalivo-backup.part
+# Isolated performance builds contain only synthetic credentials and are temporary.
+.perf-work/
