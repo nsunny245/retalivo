@@ -12,4 +12,4 @@ Owner account setup is available at `/sign-up`, with protected organization acce
 
 For public testing, use the [Vercel deployment guide](docs/VERCEL_DEPLOYMENT.md). Search indexing is off by default; opt in with `NEXT_PUBLIC_ALLOW_INDEXING=true` only when ready for launch.
 
-Public test site: https://retalivo.vercel.app. This is a supervised testing release; production retail/workforce operations remain in development.
+Public test site: https://retalivo.vercel.app. Saved retail and workforce workflows are available for supervised testing. See the [current acceptance journeys](docs/ACCEPTANCE_JOURNEYS.md) for verified flows and remaining paid-launch gates.

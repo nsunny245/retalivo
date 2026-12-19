@@ -2,6 +2,10 @@
 
 Source of truth: Retalivo_PRD_V1.1.docx. This is the first local implementation, not a paid-launch release.
 
+## Current acceptance status — 2026-12-20
+
+See [PRD acceptance journeys](ACCEPTANCE_JOURNEYS.md) for the current live and automated evidence. The dated milestone entries below retain their original scope; several earlier owner-acceptance checks have since passed. Live retail, stock, finance, founder MFA/trial, supervised attendance, correction/leave and report downloads are verified with labeled sample records. Credential-dependent staff/kiosk steps, genuine paid renewal, physical hardware and the remaining operational/commercial launch gates are explicitly pending. Do not interpret the older feature-by-feature notes as the current acceptance checklist.
+
 ## Implemented
 
 - Responsive public marketing site, features, setup, proposed pricing, FAQ, contact/pilot route and separate legal routes.
